@@ -6,7 +6,7 @@ const miniGames = [
   },
   {
     title: "Подъём по лестнице",
-    description: `Поднимись на ${stairCount} ступени. Касайся лестницы или нажимай кнопку «Прыгнуть».`,
+    description: `Поднимись на ${stairCount} ступени. Тап — прыжок, свайп — смена линии. Собирай жёлтые предметы, чтобы восстановить выносливость.`,
     action: "Прыгнуть",
   },
   { title: "Мини-игра 3", description: "Здесь появится третья мини-игра." },
@@ -33,16 +33,18 @@ function mountGame() {
   const skip = document.getElementById("screen-skip");
   const slope = document.getElementById("ski-slope") as HTMLCanvasElement | null;
   const stairs = document.getElementById("stairs") as HTMLCanvasElement | null;
+  const stairsHud = document.getElementById("stairs-hud");
+  const stamina = document.getElementById("stamina") as HTMLProgressElement | null;
   const status = document.getElementById("ski-status");
-  if (!title || !description || !button || !skip || !slope || !stairs || !status) {
+  if (!title || !description || !button || !skip || !slope || !stairs || !stairsHud || !stamina || !status) {
     throw new Error("Game screen is missing required elements");
   }
 
   let currentScreen = 0;
   let skiCompleted = false;
-  let stairsCompleted = false;
+  let stairsResult: boolean | undefined;
   const skiGame = createSkiGame(slope, status);
-  const stairGame = createStairGame(stairs, status);
+  const stairGame = createStairGame(stairs, status, stamina);
 
   const renderScreen = () => {
     const screen = screens[currentScreen];
@@ -51,11 +53,12 @@ function mountGame() {
     button.textContent = screen.action;
     button.hidden = false;
     skip.hidden = currentScreen === 0 || currentScreen === screens.length - 1;
+    stairsHud.hidden = currentScreen !== 2;
     if (currentScreen === 2) {
-      stairsCompleted = false;
-      stairGame.start(() => {
-        stairsCompleted = true;
-        button.textContent = "Перейти к мини-игре 3";
+      stairsResult = undefined;
+      stairGame.start((won) => {
+        stairsResult = won;
+        button.textContent = won ? "Перейти к мини-игре 3" : "Повторить подъём";
       });
     }
   };
@@ -85,8 +88,9 @@ function mountGame() {
       });
       return;
     }
-    if (currentScreen === 2 && !stairsCompleted) {
-      stairGame.jump();
+    if (currentScreen === 2 && stairsResult !== true) {
+      if (stairsResult === false) renderScreen();
+      else stairGame.jump();
       return;
     }
     advance();

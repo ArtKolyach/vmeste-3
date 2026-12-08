@@ -29,6 +29,7 @@
         line-height: 1.15;
       }
       p { margin: 0.75rem 0 1.5rem; }
+      button, canvas { -webkit-tap-highlight-color: transparent; }
       button {
         padding: 0.75em 1.25em;
         border: 0;
@@ -64,6 +65,17 @@
         cursor: pointer;
       }
       canvas[hidden] { display: none; }
+      #stairs { touch-action: none; }
+      #stairs-hud {
+        margin: 0 auto 0.5rem;
+        font-size: 0.875rem;
+      }
+      #stamina {
+        display: block;
+        width: 100%;
+        height: 0.875rem;
+        accent-color: #368057;
+      }
       p:empty { display: none; }
       @media (max-width: 36rem) {
         body { padding: 0.75rem; }
@@ -83,8 +95,12 @@
       <p id="screen-description"></p>
       <canvas id="ski-slope" width="360" height="640" tabindex="0"
         aria-label="Горнолыжная трасса. Клик или пробел меняют направление" hidden></canvas>
+      <div id="stairs-hud" hidden>
+        <label for="stamina">Выносливость</label>
+        <progress id="stamina" value="100" max="100"></progress>
+      </div>
       <canvas id="stairs" width="360" height="640"
-        aria-label="Лестница. Касание поднимает на одну ступень" hidden></canvas>
+        aria-label="Лестница. Касание поднимает на ступень, свайп меняет линию" hidden></canvas>
       <p id="ski-status"></p>
       <div class="screen-actions">
         <button id="screen-action" type="button"></button>
