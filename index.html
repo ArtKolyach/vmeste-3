@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вместе</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: #e4eef6;
+        color: #20283c;
+        font: 1rem/1.6 system-ui, sans-serif;
+      }
+      main {
+        width: min(100%, 34rem);
+        padding: clamp(1.5rem, 6vw, 3rem);
+        border-block-start: 0.5rem solid #494391;
+        background: #fff;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 8vw, 3rem);
+        line-height: 1.15;
+      }
+      p { margin: 0.75rem 0 1.5rem; }
+      button {
+        padding: 0.75em 1.25em;
+        border: 0;
+        background: #494391;
+        color: #fff;
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:hover { background: #38336f; }
+      .screen-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-block-start: 0.75rem;
+      }
+      #screen-skip {
+        background: #e4eef6;
+        color: #20283c;
+      }
+      #screen-skip:hover { background: #d8e7ed; }
+      :focus-visible { outline: 3px solid #494391; outline-offset: 4px; }
+      canvas {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 58vh;
+        max-height: 58dvh;
+        margin-inline: auto;
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+      canvas[hidden] { display: none; }
+      p:empty { display: none; }
+      @media (max-width: 36rem) {
+        body { padding: 0.75rem; }
+        main { padding: 1rem; }
+        h1 { font-size: clamp(1.5rem, 7vw, 2rem); }
+        p { margin-block: 0.5rem 0.75rem; }
+        button { width: 100%; }
+      }
+    </style>
+    <script src="./dist/ski.js" defer></script>
+    <script src="./dist/stairs.js" defer></script>
+    <script src="./dist/index.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1 id="screen-title" tabindex="-1"></h1>
+      <p id="screen-description"></p>
+      <canvas id="ski-slope" width="360" height="640" tabindex="0"
+        aria-label="Горнолыжная трасса. Клик или пробел меняют направление" hidden></canvas>
+      <canvas id="stairs" width="360" height="640"
+        aria-label="Лестница. Касание поднимает на одну ступень" hidden></canvas>
+      <p id="ski-status"></p>
+      <div class="screen-actions">
+        <button id="screen-action" type="button"></button>
+        <button id="screen-skip" type="button" hidden>Пропустить этап</button>
+      </div>
+    </main>
+  </body>
+</html>
