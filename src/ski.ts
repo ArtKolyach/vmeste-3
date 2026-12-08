@@ -20,12 +20,13 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   let nextSpawn = 1.3;
   let lastFrame: number | undefined;
   let pendingFrame: number | undefined;
+  let paused = false;
   let finish: ((won: boolean) => void) | undefined;
   let opponents: { x: number; y: number }[] = [];
 
   const steer = () => {
     // The reflected phase keeps the same position and reverses lateral velocity.
-    if (finish) phase = Math.PI - phase;
+    if (finish && !paused) phase = Math.PI - phase;
   };
 
   canvas.addEventListener("click", steer);
@@ -108,6 +109,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       elapsed = 0;
       nextSpawn = 1.3;
       lastFrame = undefined;
+      paused = false;
       opponents = [];
       finish = onFinish;
       canvas.hidden = false;
@@ -115,6 +117,17 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       draw(center);
       canvas.focus();
       pendingFrame = requestAnimationFrame(frame);
+    },
+    setPaused(next: boolean) {
+      if (!finish || paused === next) return;
+      paused = next;
+      if (paused) {
+        if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
+        pendingFrame = undefined;
+        lastFrame = undefined;
+      } else {
+        pendingFrame = requestAnimationFrame(frame);
+      }
     },
     stop() {
       if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);

@@ -33,6 +33,8 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   let jumpTime = 0;
   let lastFrame: number | undefined;
   let pendingFrame: number | undefined;
+  let jumping = false;
+  let paused = false;
   let finish: ((won: boolean) => void) | undefined;
   let pointerStart: { id: number; x: number; y: number } | undefined;
   let suppressClick = false;
@@ -127,6 +129,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     }
 
     landed++;
+    jumping = false;
     stamina--;
     if (pickupLane(landed) === lane) stamina = Math.min(maxStamina, stamina + 25);
     showProgress();
@@ -143,16 +146,17 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   };
 
   const jump = () => {
-    if (!finish || pendingFrame !== undefined) return;
+    if (!finish || paused || jumping) return;
     if (isStairLaneBlocked(landed + 1, lane)) {
       showBlocked();
       return;
     }
+    jumping = true;
     pendingFrame = requestAnimationFrame(frame);
   };
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (!finish || !event.isPrimary || event.button !== 0) return;
+    if (!finish || paused || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
     canvas.setPointerCapture(event.pointerId);
@@ -167,13 +171,13 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     if (finish && Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy)) {
       const nextLane = Math.max(0, Math.min(2, lane + Math.sign(dx)));
       if (isStairLaneBlocked(landed, nextLane) ||
-          (pendingFrame !== undefined && isStairLaneBlocked(landed + 1, nextLane))) {
+          (jumping && isStairLaneBlocked(landed + 1, nextLane))) {
         showBlocked();
         return;
       }
       lane = nextLane;
       showProgress();
-      if (pendingFrame === undefined) draw(0);
+      if (!jumping) draw(0);
     }
   });
 
@@ -201,12 +205,27 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       suppressClick = false;
       landed = 0;
       jumpTime = 0;
+      jumping = false;
+      paused = false;
       lastFrame = undefined;
       finish = onFinish;
       canvas.hidden = false;
       showProgress();
       resize();
       draw(0);
+    },
+    setPaused(next: boolean) {
+      if (!finish || paused === next) return;
+      paused = next;
+      if (paused) {
+        if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
+        pendingFrame = undefined;
+        lastFrame = undefined;
+        pointerStart = undefined;
+        suppressClick = true;
+      } else if (jumping) {
+        pendingFrame = requestAnimationFrame(frame);
+      }
     },
     stop() {
       if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);

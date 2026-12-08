@@ -3,23 +3,29 @@ const { readFileSync } = require("node:fs");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 
-function launch(random = () => 0, nativeFullscreen = false) {
+function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = null) {
   const frames = new Map();
   let nextFrame = 0;
   let time = 0;
   let playerX = 180;
   let stairWidth = 0;
+  let topPaddleX = 180;
+  let bottomPaddleX = 180;
+  let pongBallY = 320;
   let resizeStairs;
   const context = {
     fillRect(x, y, width) {
       if (this.fillStyle === "#2647a5") playerX = x + width / 2;
       if (this.fillStyle === "#8395aa") stairWidth = width;
+      if (this.fillStyle === "#53d7ff") topPaddleX = x + width / 2;
+      if (this.fillStyle === "#ffb95e") bottomPaddleX = x + width / 2;
+      if (this.fillStyle === "#fff") pongBallY = y + width / 2;
     },
   };
   const elements = new Map(
     ["screen-title", "screen-description", "screen-skip", "ski-slope", "stairs", "ski-status", "stairs-hud", "stamina",
       "game-area", "game-menu", "game-title", "game-action", "enter-play-mode", "exit-play-mode", "dev-heading", "dev-actions",
-      "screen-prev", "stage-select"]
+      "screen-prev", "stage-select", "pong", "orientation-pause", "game-frame", "game-retry"]
       .map((id) => [id, {
         textContent: "",
         width: 360,
@@ -28,6 +34,7 @@ function launch(random = () => 0, nativeFullscreen = false) {
         clientHeight: 640,
         focus() {},
         setPointerCapture() {},
+        getBoundingClientRect() { return { top: 0, left: 0, width: 360, height: 640 }; },
         classList: { toggle() {} },
         options: [],
         setAttribute(name, value) { this[name] = value; },
@@ -52,10 +59,19 @@ function launch(random = () => 0, nativeFullscreen = false) {
       document.fullscreenchange();
     };
   }
+  const landscape = {
+    matches: false,
+    addEventListener(type, callback) { this[type] = callback; },
+  };
   const sandbox = {
     console,
     Math: Object.assign(Object.create(Math), { random }),
     document,
+    matchMedia(query) {
+      if (query.includes("orientation")) return landscape;
+      return { matches: mobileOrientation !== null };
+    },
+    screen: { orientation: mobileOrientation },
     ResizeObserver: class {
       constructor(callback) { resizeStairs = callback; }
       observe() {}
@@ -68,19 +84,27 @@ function launch(random = () => 0, nativeFullscreen = false) {
       frames.delete(id);
     },
   };
-  for (const file of ["ski", "stairs", "index"]) {
+  for (const file of ["ski", "stairs", "pong", "index"]) {
     runInNewContext(readFileSync(`dist/${file}.js`, "utf8"), sandbox);
   }
   return {
     title: elements.get("screen-title"),
     button: elements.get("game-action"),
+    retry: elements.get("game-retry"),
     skip: elements.get("screen-skip"),
     slope: elements.get("ski-slope"),
     stairs: elements.get("stairs"),
     stamina: elements.get("stamina"),
     status: elements.get("ski-status"),
+    pong: elements.get("pong"),
+    paddlePositions: () => [topPaddleX, bottomPaddleX],
+    pongBallY: () => pongBallY,
     document,
     elements,
+    rotate(turned) {
+      landscape.matches = turned;
+      landscape.change?.();
+    },
     resizeStairs(width, height) {
       const stairs = elements.get("stairs");
       stairs.clientWidth = width;
@@ -98,16 +122,86 @@ function launch(random = () => 0, nativeFullscreen = false) {
   };
 }
 
+function selectStage(game, stage) {
+  const select = game.elements.get("stage-select");
+  select.value = String(stage);
+  select.change();
+}
+
+test("the introduction requests portrait lock in fullscreen and releases it on exit", async () => {
+  const calls = [];
+  const game = launch(() => 0, true, {
+    async lock(mode) { calls.push(mode); },
+    unlock() { calls.push("unlock"); },
+  });
+  await game.elements.get("enter-play-mode").click();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, ["portrait"]);
+  await game.document.exitFullscreen();
+  assert.deepEqual(calls, ["portrait", "unlock"]);
+});
+
+test("Pong pauses in landscape if the browser rejects portrait lock and resumes the same rally", async () => {
+  const game = launch(() => 0, true, { async lock() { throw new Error("Unsupported"); } });
+  const message = game.elements.get("orientation-pause");
+  selectStage(game, 1);
+  await game.elements.get("enter-play-mode").click();
+  game.button.click();
+  for (let i = 0; i < 60; i++) game.tick();
+  const ballY = game.pongBallY();
+  const score = game.status.textContent;
+  game.rotate(true);
+  for (let i = 0; i < 200; i++) game.tick();
+  assert.equal(message.hidden, false);
+  assert.equal(game.pongBallY(), ballY);
+  assert.equal(game.status.textContent, score);
+  game.rotate(false);
+  assert.equal(message.hidden, true);
+  for (let i = 0; i < 5; i++) game.tick();
+  assert.ok(game.pongBallY() > ballY);
+});
+
+test("landscape pauses skiing and an in-flight stair jump until portrait returns", () => {
+  const game = launch(() => 0, false, {});
+  const message = game.elements.get("orientation-pause");
+  game.rotate(true);
+  assert.equal(message.hidden, false);
+  assert.equal(game.elements.get("game-frame").inert, true);
+  game.rotate(false);
+  assert.equal(message.hidden, true);
+  selectStage(game, 2);
+  game.button.click();
+  game.tick();
+  const skiX = game.tick();
+  game.rotate(true);
+  for (let i = 0; i < 150; i++) assert.equal(game.tick(), skiX);
+  assert.equal(message.hidden, false);
+  assert.equal(game.status.textContent, "До финиша: 30 с");
+  game.rotate(false);
+  game.tick();
+  assert.ok(game.tick() > skiX);
+  selectStage(game, 3);
+  game.stairs.click();
+  for (let i = 0; i < 4; i++) game.tick();
+  game.rotate(true);
+  for (let i = 0; i < 150; i++) game.tick();
+  assert.equal(game.status.textContent, "0 / 572");
+  assert.equal(game.stamina.value, 100);
+  game.rotate(false);
+  for (let i = 0; i < 12; i++) game.tick();
+  assert.equal(message.hidden, true);
+  assert.equal(game.status.textContent, "1 / 572");
+  assert.equal(game.stamina.value, 99);
+});
 test("development navigation lists every mini-game and can move back from an active game", () => {
   const game = launch();
   const previous = game.elements.get("screen-prev");
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Горнолыжный спуск", "Подъём по лестнице", "Мини-игра 3",
+    "Понг", "Горнолыжный спуск", "Подъём по лестнице",
   ]);
-  select.value = "2";
-  select.change();
+  selectStage(game, 3);
   assert.equal(game.title.textContent, "Подъём по лестнице");
   game.stairs.click();
   game.tick();
@@ -115,20 +209,21 @@ test("development navigation lists every mini-game and can move back from an act
   for (let i = 0; i < 15; i++) game.tick();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
   assert.equal(game.status.textContent, "");
+  assert.equal(select.value, "2");
+  previous.click();
+  assert.equal(game.title.textContent, "Понг");
   assert.equal(select.value, "1");
-  select.value = "3";
-  select.change();
-  assert.equal(game.title.textContent, "Мини-игра 3");
+  selectStage(game, 3);
+  game.skip.click();
   previous.click();
   assert.equal(game.status.textContent, "0 / 572");
-  assert.equal(select.value, "2");
+  assert.equal(select.value, "3");
 });
 
 test("fullscreen hides development controls and exit preserves the active stage", async () => {
   const game = launch(() => 0, true);
   const get = (id) => game.elements.get(id);
-  game.button.click();
-  game.skip.click();
+  selectStage(game, 3);
   await get("enter-play-mode").click();
   assert.equal(get("dev-heading").hidden, true);
   assert.equal(get("dev-actions").hidden, true);
@@ -148,6 +243,10 @@ test("fullscreen fallback keeps start and retry inside the game area", async () 
   assert.equal(get("dev-actions").hidden, true);
   assert.equal(get("game-action").textContent, "Начать");
   get("game-action").click();
+  assert.equal(get("game-action").textContent, "Начать матч");
+  get("game-action").click();
+  for (let i = 0; i < 4000; i++) game.tick();
+  get("game-action").click();
   assert.equal(get("game-action").textContent, "Начать спуск");
   get("game-action").click();
   assert.equal(get("game-menu").hidden, true);
@@ -159,7 +258,7 @@ test("fullscreen fallback keeps start and retry inside the game area", async () 
 });
 test("leaving the slope falls and offers a fresh attempt", () => {
   const game = launch();
-  game.button.click();
+  selectStage(game, 2);
   game.button.click();
   for (let i = 0; i < 100; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
@@ -177,24 +276,63 @@ test("skipping active stages cancels animations and reaches the final screen", (
   game.button.click();
   game.tick();
   game.skip.click();
+  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  game.button.click();
+  for (let i = 0; i < 100; i++) game.tick();
+  assert.match(game.status.textContent, /границ/);
+  game.skip.click();
   assert.equal(game.title.textContent, "Подъём по лестнице");
-  assert.equal(game.button.hidden, false);
+  assert.equal(game.button.hidden, true);
+  assert.equal(game.retry.hidden, false);
   game.stairs.click();
   game.tick();
   game.skip.click();
-  assert.equal(game.title.textContent, "Мини-игра 3");
-  for (let i = 0; i < 100; i++) game.tick();
-  assert.equal(game.status.textContent, "");
-  assert.equal(game.button.textContent, "→");
-  assert.equal(game.button["aria-label"], "Завершить этап");
-  game.skip.click();
   assert.equal(game.title.textContent, "Финал");
   assert.equal(game.skip.hidden, true);
+  for (let i = 0; i < 200; i++) game.tick();
+  assert.equal(game.status.textContent, "");
+});
+
+test("two fingers move separate paddles and reaching five points unlocks skiing", () => {
+  const game = launch();
+  game.button.click();
+  game.button.click();
+  game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 80, clientY: 100 });
+  game.pong.pointerdown({ pointerId: 2, button: 0, clientX: 275, clientY: 500 });
+  game.pong.pointermove({ pointerId: 1, clientX: 105, clientY: 510 });
+  game.tick();
+  assert.deepEqual(game.paddlePositions(), [105, 275]);
+  game.pong.pointerup({ pointerId: 1 });
+  game.pong.pointerup({ pointerId: 2 });
+  for (let i = 0; i < 4000; i++) game.tick();
+  assert.match(game.status.textContent, /победил.*5/);
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  assert.equal(game.retry.hidden, false);
+  game.retry.click();
+  assert.equal(game.status.textContent, "Верхний 0 : 0 Нижний");
+  assert.equal(game.button.hidden, true);
+  for (let i = 0; i < 4000; i++) game.tick();
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  game.button.click();
+  assert.equal(game.title.textContent, "Горнолыжный спуск");
+});
+
+test("a paddle returns the ball without awarding a point", () => {
+  const game = launch();
+  selectStage(game, 1);
+  game.button.click();
+  game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 310, clientY: 500 });
+  for (let i = 0; i < 100; i++) game.tick();
+  const approachingY = game.pongBallY();
+  assert.ok(approachingY > 550);
+  for (let i = 0; i < 20; i++) game.tick();
+  assert.ok(game.pongBallY() < approachingY);
+  assert.equal(game.status.textContent, "Верхний 0 : 0 Нижний");
 });
 
 test("a faster skier hitting the player ends the run", () => {
   const game = launch(() => 0.5);
-  game.button.click();
+  selectStage(game, 2);
   game.button.click();
   let movingRight = true;
   for (let i = 0; i < 240; i++) {
@@ -207,9 +345,9 @@ test("a faster skier hitting the player ends the run", () => {
   assert.match(game.status.textContent, /Столкновение/);
 });
 
-function reachStairs() {
+function finishSki() {
   const game = launch();
-  game.button.click();
+  selectStage(game, 2);
   game.button.click();
   let movingRight = true;
   for (let i = 0; i < 2000; i++) {
@@ -220,12 +358,39 @@ function reachStairs() {
     }
   }
   assert.equal(game.button.textContent, "→");
-  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
+  return game;
+}
+
+function reachStairs() {
+  const game = finishSki();
   game.button.click();
   return game;
 }
 
-test("finishing the descent unlocks the second mini-game", () => {
+test("replaying a finished descent starts a fresh attempt on the same stage", () => {
+  const game = finishSki();
+  assert.equal(game.retry.hidden, false);
+  game.retry.click();
+  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.button.hidden, true);
+  assert.equal(game.status.textContent, "До финиша: 30 с");
+  assert.equal(game.tick(), 180);
+});
+
+test("repeating the stairs cancels an in-flight jump and restores stamina", () => {
+  const game = reachStairs();
+  jumpSteps(game, 1);
+  game.stairs.click();
+  game.tick();
+  assert.equal(game.retry.hidden, false);
+  game.retry.click();
+  for (let i = 0; i < 15; i++) game.tick();
+  assert.equal(game.status.textContent, "0 / 572");
+  assert.equal(game.stamina.value, 100);
+});
+
+test("finishing the descent unlocks the stairs", () => {
   const game = reachStairs();
   assert.equal(game.title.textContent, "Подъём по лестнице");
   assert.equal(game.slope.hidden, true);
@@ -312,7 +477,7 @@ test("central blocks and paired side gates stop movement into a blocked lane", (
   assert.equal(game.status.textContent, "138 / 572");
 });
 
-test("572 taps produce 572 jumps and unlock the third game on landing", () => {
+test("572 taps produce 572 jumps and unlock the final on landing", () => {
   const game = reachStairs();
   let current = 0;
   for (const [start, end] of [[24, 58], [161, 194], [292, 325], [434, 467]]) {
@@ -330,14 +495,13 @@ test("572 taps produce 572 jumps and unlock the third game on landing", () => {
   for (let i = 0; i < 15; i++) game.tick();
   assert.equal(game.status.textContent, "572 / 572");
   assert.equal(game.button.textContent, "→");
-  assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
-  game.button.click();
-  assert.equal(game.title.textContent, "Мини-игра 3");
-  assert.equal(game.stairs.hidden, true);
+  assert.equal(game.button["aria-label"], "Перейти к финалу");
+  assert.equal(game.retry.hidden, false);
   game.button.click();
   assert.equal(game.title.textContent, "Финал");
+  assert.equal(game.stairs.hidden, true);
   game.button.click();
   game.button.click();
-  assert.equal(game.button.textContent, "Начать спуск");
-  assert.equal(game.slope.hidden, true);
+  assert.equal(game.button.textContent, "Начать матч");
+  assert.equal(game.pong.hidden, true);
 });
