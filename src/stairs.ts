@@ -36,6 +36,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   let finish: ((won: boolean) => void) | undefined;
   let pointerStart: { id: number; x: number; y: number } | undefined;
   let suppressClick = false;
+  let renderedProgress = 0;
 
   const pickupLane = (step: number) => {
     if (step <= 0 || step >= stairCount || step % pickupInterval !== 0) return undefined;
@@ -43,10 +44,9 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   };
 
   const draw = (progress: number) => {
+    renderedProgress = progress;
     const { width, height } = canvas;
-    const stairWidth = Math.round(width * 0.78);
-    const stairLeft = (width - stairWidth) / 2;
-    const laneWidth = stairWidth / 3;
+    const laneWidth = width / 3;
     const playerStepY = height * 0.62;
     const cameraY = playerStepY + (landed + progress) * stepHeight;
     drawing.fillStyle = "#edf3f9";
@@ -57,15 +57,15 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     for (let step = firstStep; step <= lastStep; step++) {
       const y = cameraY - step * stepHeight;
       drawing.fillStyle = step === stairCount ? "#368057" : "#8395aa";
-      drawing.fillRect(stairLeft, y, stairWidth, stepHeight);
+      drawing.fillRect(0, y, width, stepHeight);
       drawing.fillStyle = "#43556c";
-      drawing.fillRect(stairLeft, y + stepHeight - 3, stairWidth, 3);
-      drawing.fillRect(stairLeft + laneWidth - 1, y, 2, stepHeight);
-      drawing.fillRect(stairLeft + 2 * laneWidth - 1, y, 2, stepHeight);
+      drawing.fillRect(0, y + stepHeight - 3, width, 3);
+      drawing.fillRect(laneWidth - 1, y, 2, stepHeight);
+      drawing.fillRect(2 * laneWidth - 1, y, 2, stepHeight);
 
       const itemLane = step > landed ? pickupLane(step) : undefined;
       if (itemLane !== undefined) {
-        const x = stairLeft + (itemLane + 0.5) * laneWidth;
+        const x = (itemLane + 0.5) * laneWidth;
         drawing.fillStyle = "#ffdb66";
         drawing.fillRect(x - 8, y + 4, 16, 16);
         drawing.fillStyle = "#544015";
@@ -78,7 +78,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       if (last < firstStep || first > lastStep) continue;
       for (const blockedLane of lanes) {
         drawing.fillRect(
-          stairLeft + blockedLane * laneWidth,
+          blockedLane * laneWidth,
           cameraY - last * stepHeight,
           laneWidth,
           (last - first + 1) * stepHeight,
@@ -88,12 +88,23 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     const jumpHeight = 36 * Math.sin(Math.PI * progress);
     drawing.fillStyle = "#6544a5";
     drawing.fillRect(
-      stairLeft + (lane + 0.5) * laneWidth - playerSize / 2,
+      (lane + 0.5) * laneWidth - playerSize / 2,
       playerStepY + stepHeight * 0.75 - playerSize - jumpHeight,
       playerSize,
       playerSize,
     );
   };
+
+  const resize = () => {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    const width = Math.max(1, Math.round(canvas.height * canvas.clientWidth / canvas.clientHeight));
+    if (canvas.width !== width) {
+      canvas.width = width;
+      draw(renderedProgress);
+    }
+  };
+
+  new ResizeObserver(resize).observe(canvas);
 
   const showProgress = () => {
     status.textContent = `${landed} / ${stairCount}`;
@@ -175,6 +186,13 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     suppressClick = false;
   });
 
+  canvas.addEventListener("keydown", (event) => {
+    if (event.code === "Space" || event.code === "Enter") {
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
+  });
+
   return {
     start(onFinish: (won: boolean) => void) {
       stamina = maxStamina;
@@ -187,9 +205,9 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       finish = onFinish;
       canvas.hidden = false;
       showProgress();
+      resize();
       draw(0);
     },
-    jump,
     stop() {
       if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
       pendingFrame = undefined;
