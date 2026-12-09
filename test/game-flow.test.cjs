@@ -19,6 +19,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
     restore() {},
     translate() {},
     rotate() {},
+    scale() {},
     drawImage(image, x, y, width) {
       const character = image.src.match(/characters\/(boy|girl)\/default\/pong-(idle|hit)-overhead/);
       if (character) characterPoses.set(character[1], character[2]);

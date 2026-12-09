@@ -4,6 +4,15 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     throw new Error("The ski game needs a 2D canvas");
   }
 
+  const slope = new Image();
+  const startGate = new Image();
+  const finishGate = new Image();
+  slope.src = "assets/ski/environment/slope.png";
+  startGate.src = "assets/ski/environment/start.png";
+  finishGate.src = "assets/ski/environment/finish.png";
+  const ready = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
+  const speed = 115;
+
   const width = canvas.width;
   const height = canvas.height;
   const center = width / 2;
@@ -38,17 +47,37 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   });
 
   const draw = (playerX: number) => {
-    drawing.fillStyle = "#d8e7ed";
+    drawing.imageSmoothingEnabled = false;
+    drawing.fillStyle = "#f4f8fc";
     drawing.fillRect(0, 0, width, height);
-    drawing.fillStyle = "#f9fcff";
-    drawing.fillRect(leftEdge, 0, rightEdge - leftEdge, height);
-
-    drawing.fillStyle = "#687986";
-    const postOffset = (elapsed * 115) % 42;
-    for (let y = -postOffset; y < height; y += 42) {
-      drawing.fillRect(leftEdge - 4, y, 4, 14);
-      drawing.fillRect(rightEdge, y, 4, 14);
+    // Map the ropes at 5.3% / 94.7% to the collision boundaries.
+    const slopeWidth = Math.round((rightEdge - leftEdge) / 0.894);
+    const slopeX = Math.round((width - slopeWidth) / 2);
+    const tileHeight = slopeWidth;
+    const distance = Math.floor(elapsed * speed);
+    if (ready(slope)) {
+      const offset = distance % (2 * tileHeight);
+      for (let tile = -1; tile <= Math.ceil(height / tileHeight) + 2; tile++) {
+        const y = tile * tileHeight - offset;
+        drawing.save();
+        drawing.translate(slopeX, y + (Math.abs(tile) % 2 ? tileHeight : 0));
+        drawing.scale(1, Math.abs(tile) % 2 ? -1 : 1);
+        drawing.drawImage(slope, 0, 0, slopeWidth, tileHeight);
+        drawing.restore();
+      }
     }
+
+    const drawGate = (image: HTMLImageElement, lineY: number, lineRatio: number) => {
+      if (!ready(image)) return;
+      // Gate pole centers are at approximately 7.2% and 92.8%.
+      const gateWidth = Math.round((rightEdge - leftEdge) / 0.856);
+      const gateHeight = Math.round(gateWidth * image.naturalHeight / image.naturalWidth);
+      const y = Math.round(lineY - gateHeight * lineRatio);
+      if (y > height || y + gateHeight < 0) return;
+      drawing.drawImage(image, Math.round((width - gateWidth) / 2), y, gateWidth, gateHeight);
+    };
+    drawGate(startGate, playerY - distance, 0.87);
+    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90);
 
     drawing.fillStyle = "#ad422f";
     for (const opponent of opponents) {
