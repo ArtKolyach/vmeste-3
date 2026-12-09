@@ -3,6 +3,13 @@ const pongWinningScore = 5;
 function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const drawing = canvas.getContext("2d");
   if (!drawing) throw new Error("Pong needs a 2D canvas");
+  drawing.imageSmoothingEnabled = false;
+  canvas.style.imageRendering = "pixelated";
+
+  const courtImage = new Image();
+  courtImage.src = new URL("assets/pong/padel-court.png", document.baseURI).href;
+  const ballImage = new Image();
+  ballImage.src = new URL("assets/pong/padel-ball.png", document.baseURI).href;
 
   const { width, height } = canvas;
   const paddleWidth = 84;
@@ -40,14 +47,24 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const draw = () => {
     drawing.fillStyle = "#17243b";
     drawing.fillRect(0, 0, width, height);
-    drawing.fillStyle = "#61718d";
-    for (let x = 0; x < width; x += 20) drawing.fillRect(x, height / 2 - 1, 10, 2);
+    if (courtImage.complete && courtImage.naturalWidth > 0) {
+      drawing.drawImage(courtImage, 0, 0, width, height);
+    } else {
+      drawing.fillStyle = "#61718d";
+      for (let x = 0; x < width; x += 20) drawing.fillRect(x, height / 2 - 1, 10, 2);
+    }
     for (const [player, y] of paddleRows.entries()) {
       drawing.fillStyle = paddleColors[player];
       drawing.fillRect(paddles[player] - paddleWidth / 2, y, paddleWidth, paddleHeight);
     }
-    drawing.fillStyle = "#fff";
-    drawing.fillRect(ballX - ballRadius, ballY - ballRadius, ballRadius * 2, ballRadius * 2);
+    if (ballImage.complete && ballImage.naturalWidth > 0) {
+      drawing.drawImage(ballImage, ballX - ballRadius, ballY - ballRadius, ballRadius * 2, ballRadius * 2);
+    } else {
+      drawing.fillStyle = "#dfff32";
+      drawing.beginPath();
+      drawing.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+      drawing.fill();
+    }
   };
 
   const serve = (toward: number) => {
