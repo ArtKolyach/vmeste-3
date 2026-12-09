@@ -11,12 +11,26 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const ballImage = new Image();
   ballImage.src = new URL("assets/pong/padel-ball.png", document.baseURI).href;
 
+  const playerImages = ["boy", "girl"].map((character) => {
+    const image = new Image();
+    image.src = new URL(`assets/characters/${character}/default/pong-idle-overhead.png`, document.baseURI).href;
+    return image;
+  });
+
+  const hitImages = ["boy", "girl"].map((character) => {
+    const image = new Image();
+    image.src = new URL(`assets/characters/${character}/default/pong-hit-overhead.png`, document.baseURI).href;
+    return image;
+  });
+  const hitRemaining = [0, 0];
+
   const { width, height } = canvas;
   const paddleWidth = 84;
   const paddleHeight = 12;
   const ballRadius = 6;
-  const paddleRows = [46, height - 46 - paddleHeight];
-  const paddleColors = ["#53d7ff", "#ffb95e"];
+  const paddleRows = [64, height - 64 - paddleHeight];
+  const spriteReferenceHeight = 58;
+  const paddleColors = ["#713e77", "#fc7109"];
   const controls = [["KeyA", "KeyD"], ["ArrowLeft", "ArrowRight"]];
   const paddles = [width / 2, width / 2];
   const scores = [0, 0];
@@ -54,8 +68,52 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       for (let x = 0; x < width; x += 20) drawing.fillRect(x, height / 2 - 1, 10, 2);
     }
     for (const [player, y] of paddleRows.entries()) {
-      drawing.fillStyle = paddleColors[player];
-      drawing.fillRect(paddles[player] - paddleWidth / 2, y, paddleWidth, paddleHeight);
+      const image = playerImages[player];
+      if (image.complete && image.naturalWidth > 0) {
+        drawing.save();
+        // Both source sprites face north; the upper player faces the lower one.
+        drawing.translate(Math.round(paddles[player]), player === 0 ? y + paddleHeight : y);
+        if (player === 0) drawing.rotate(Math.PI);
+        // Visible bounds measured from the 1254px source assets (alpha > 128).
+        // Re-measure these bounds when replacing a character sprite.
+        const bounds = player === 0
+          ? { x: 272, y: 315, width: 811, height: 858 }
+          : { x: 281, y: 318, width: 803, height: 855 };
+        const sourceX = image.naturalWidth * bounds.x / 1254;
+        const sourceY = image.naturalHeight * bounds.y / 1254;
+        const sourceWidth = image.naturalWidth * bounds.width / 1254;
+        const sourceHeight = image.naturalHeight * bounds.height / 1254;
+        // Keep the previous scale while anchoring visible pixels to the hit line.
+        const scale = spriteReferenceHeight / (image.naturalHeight * 0.78);
+        const spriteWidth = sourceWidth * scale;
+        const spriteHeight = sourceHeight * scale;
+        // Her racket starts below her head; align it with the hit line.
+        const spriteOffsetY = player === 1 ? -7 : 0;
+        const hitImage = hitImages[player];
+        if (hitRemaining[player] > 0 && hitImage.complete && hitImage.naturalWidth > 0) {
+          // Align the head with idle in 1254px reference coordinates. Do not
+          // fit the wider swing/trail into the idle bounds: that shrinks the body.
+          const alignment = player === 0 ? { x: 35, y: 5 } : { x: 35, y: 20 };
+          const referenceScale = spriteReferenceHeight / (1254 * 0.78);
+          const hitHeight = 1254 * referenceScale;
+          const hitWidth = hitHeight * hitImage.naturalWidth / hitImage.naturalHeight;
+          drawing.drawImage(hitImage,
+            (alignment.x - bounds.x - bounds.width / 2) * referenceScale,
+            spriteOffsetY + (alignment.y - bounds.y) * referenceScale,
+            hitWidth, hitHeight);
+        } else {
+          drawing.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight,
+            -spriteWidth / 2, spriteOffsetY, spriteWidth, spriteHeight);
+        }
+        drawing.restore();
+        // Show the full arcade hit zone, which is wider than the held racket.
+        drawing.fillStyle = paddleColors[player];
+        drawing.fillRect(paddles[player] - paddleWidth / 2,
+          player === 0 ? y + paddleHeight - 2 : y, paddleWidth, 2);
+      } else {
+        drawing.fillStyle = paddleColors[player];
+        drawing.fillRect(paddles[player] - paddleWidth / 2, y, paddleWidth, paddleHeight);
+      }
     }
     if (ballImage.complete && ballImage.naturalWidth > 0) {
       drawing.drawImage(ballImage, ballX - ballRadius, ballY - ballRadius, ballRadius * 2, ballRadius * 2);
@@ -68,6 +126,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   };
 
   const serve = (toward: number) => {
+    hitRemaining.fill(0);
     ballX = width / 2;
     ballY = height / 2;
     velocityX = (scores[0] + scores[1]) % 2 === 0 ? 135 : -135;
@@ -75,13 +134,24 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     serveDelay = 0.65;
   };
 
-  const scoreText = () => `Верхний ${scores[0]} : ${scores[1]} Нижний`;
+  const renderScore = (prefix = "") => {
+    status.textContent = prefix;
+    const upper = document.createElement("span");
+    upper.style.color = paddleColors[0];
+    upper.style.fontWeight = "700";
+    upper.textContent = `Верхний ${scores[0]}`;
+    const lower = document.createElement("span");
+    lower.style.color = paddleColors[1];
+    lower.style.fontWeight = "700";
+    lower.textContent = `${scores[1]} Нижний`;
+    status.append(upper, " : ", lower);
+  };
 
   const scorePoint = (player: number) => {
     scores[player]++;
     if (scores[player] === pongWinningScore) {
       const winner = player === 0 ? "Верхний" : "Нижний";
-      status.textContent = `${winner} игрок победил · ${scoreText()}`;
+      renderScore(`${winner} игрок победил · `);
       const onFinish = finish;
       finish = undefined;
       fingers.clear();
@@ -89,7 +159,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       onFinish?.();
       return;
     }
-    status.textContent = scoreText();
+    renderScore();
     serve(1 - player);
   };
 
@@ -114,6 +184,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       if (Math.abs(offset) <= 1) {
         const speed = Math.min(560, Math.hypot(velocityX, velocityY) * 1.06);
         const angle = offset * (Math.PI / 3);
+        hitRemaining[player] = 0.18;
         ballY = collisionY;
         velocityX = Math.sin(angle) * speed;
         velocityY = -direction * Math.cos(angle) * speed;
@@ -128,6 +199,9 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     pendingFrame = undefined;
     const seconds = Math.min((timestamp - (lastFrame ?? timestamp)) / 1000, 0.04);
     lastFrame = timestamp;
+    for (let player = 0; player < hitRemaining.length; player++) {
+      hitRemaining[player] = Math.max(0, hitRemaining[player] - seconds);
+    }
     for (const [player, [left, right]] of controls.entries()) {
       const direction = Number(keys.has(right)) - Number(keys.has(left));
       if (direction) setPaddle(player, paddles[player] + direction * 420 * seconds);
@@ -179,7 +253,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       paused = false;
       finish = onFinish;
       serve(1);
-      status.textContent = scoreText();
+      renderScore();
       canvas.hidden = false;
       draw();
       canvas.focus();
@@ -192,6 +266,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       else pendingFrame = requestAnimationFrame(frame);
     },
     stop() {
+      hitRemaining.fill(0);
       clearFrame();
       finish = undefined;
     },

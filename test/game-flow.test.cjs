@@ -12,13 +12,23 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   let topPaddleX = 180;
   let bottomPaddleX = 180;
   let pongBallY = 320;
+  const characterPoses = new Map();
   let resizeStairs;
   const context = {
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    drawImage(image, x, y, width) {
+      const character = image.src.match(/characters\/(boy|girl)\/default\/pong-(idle|hit)-overhead/);
+      if (character) characterPoses.set(character[1], character[2]);
+      if (image.src.endsWith("/padel-ball.png")) pongBallY = y + width / 2;
+    },
     fillRect(x, y, width) {
       if (this.fillStyle === "#2647a5") playerX = x + width / 2;
       if (this.fillStyle === "#8395aa") stairWidth = width;
-      if (this.fillStyle === "#53d7ff") topPaddleX = x + width / 2;
-      if (this.fillStyle === "#ffb95e") bottomPaddleX = x + width / 2;
+      if (this.fillStyle === "#713e77") topPaddleX = x + width / 2;
+      if (this.fillStyle === "#fc7109") bottomPaddleX = x + width / 2;
       if (this.fillStyle === "#fff") pongBallY = y + width / 2;
     },
   };
@@ -28,6 +38,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
       "screen-prev", "stage-select", "pong", "orientation-pause", "game-frame", "game-retry"]
       .map((id) => [id, {
         textContent: "",
+        style: {},
         width: 360,
         height: 640,
         clientWidth: 360,
@@ -38,14 +49,18 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
         classList: { toggle() {} },
         options: [],
         setAttribute(name, value) { this[name] = value; },
-        append(option) { this.options.push(option); },
+        append(...items) {
+          this.options.push(...items);
+          this.textContent += items.map((item) => typeof item === "string" ? item : item.textContent ?? "").join("");
+        },
         getContext: () => context,
         addEventListener(type, callback) { this[type] = callback; },
       }]),
   );
   const document = {
+    baseURI: "http://localhost/",
     fullscreenElement: null,
-    createElement: () => ({}),
+    createElement: () => ({ style: {} }),
     getElementById: (id) => elements.get(id),
     addEventListener(type, callback) { this[type] = callback; },
   };
@@ -65,6 +80,8 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   };
   const sandbox = {
     console,
+    URL,
+    Image: class { complete = true; naturalWidth = 1280; naturalHeight = 1280; },
     Math: Object.assign(Object.create(Math), { random }),
     document,
     matchMedia(query) {
@@ -99,6 +116,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
     pong: elements.get("pong"),
     paddlePositions: () => [topPaddleX, bottomPaddleX],
     pongBallY: () => pongBallY,
+    characterPose: (character) => characterPoses.get(character),
     document,
     elements,
     rotate(turned) {
@@ -322,12 +340,30 @@ test("a paddle returns the ball without awarding a point", () => {
   selectStage(game, 1);
   game.button.click();
   game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 310, clientY: 500 });
-  for (let i = 0; i < 100; i++) game.tick();
+  // Sample before contact with the paddle, now 18px closer to the center.
+  for (let i = 0; i < 90; i++) game.tick();
   const approachingY = game.pongBallY();
-  assert.ok(approachingY > 550);
-  for (let i = 0; i < 20; i++) game.tick();
+  assert.ok(approachingY > 500 && approachingY < 558);
+  for (let i = 0; i < 30; i++) game.tick();
   assert.ok(game.pongBallY() < approachingY);
   assert.equal(game.status.textContent, "Верхний 0 : 0 Нижний");
+});
+
+test("Pong briefly shows a strike only for the player returning the ball", () => {
+  const game = launch();
+  selectStage(game, 1);
+  game.button.click();
+  game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 310, clientY: 500 });
+  assert.equal(game.characterPose("girl"), "idle");
+  let struck = false;
+  for (let i = 0; i < 120; i++) {
+    game.tick();
+    if (game.characterPose("girl") === "hit") { struck = true; break; }
+  }
+  assert.ok(struck, "returning the ball triggers a strike");
+  assert.equal(game.characterPose("boy"), "idle");
+  for (let i = 0; i < 20; i++) game.tick();
+  assert.equal(game.characterPose("girl"), "idle");
 });
 
 test("a faster skier hitting the player ends the run", () => {

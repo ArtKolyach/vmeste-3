@@ -1,0 +1,13 @@
+# Padel strike sprites
+
+Generated with built-in imagegen. Separate transparent north-facing overhead strike sprites, not yet wired to gameplay. Boy strike was used as the girl's pose reference to match the action phase.
+
+Outputs: `assets/characters/boy/default/pong-hit-overhead.png` and `assets/characters/girl/default/pong-hit-overhead.png`.
+
+## Boy
+
+Create ONE overhead pixel-art PADEL STRIKE sprite of the boy in the reference. Preserve exact character identity, brown hair and purple headband, white T-shirt, brown trousers, gray sneakers, purple perforated short-handled padel racket. Same top-down camera and north-facing orientation as reference. Show a dynamic right-handed forehand just after contact: knees bent, staggered feet with left foot forward, torso and shoulders rotated left, right arm sweeping racket across front of body toward upper-left, left arm extended slightly back for balance. Racket is at upper-left on diagonal, unmistakably a different pose from idle. A short crisp curved white/pale-lavender AIR SWOOSH trails behind racket from upper-right across front to upper-left, tapered pixel streaks conveying a fast swing. No duplicate racket, no ball. Whole body, racket and entire swoosh within square frame with safe padding. Strict crisp pixel art, flat limited palette, stair-step edges, matching reference pixel density, no blur or smooth gradients. True transparent background, no ground shadow, no court, no text. Single sprite, not a sheet.
+
+## Girl
+
+Create ONE girl overhead pixel-art PADEL STRIKE sprite. Image 1 is canonical girl identity/outfit; image 2 is her overhead idle appearance; image 3 is the EXACT POSE, CAMERA, FRAMING AND AIR SWOOSH reference. Reproduce image 3's strike pose and body joint positions as closely as possible with the GIRL: racket extended upper-left diagonally, bent staggered legs, body turning left and leaning into strike, free arm extended right, same head center and scale. Preserve girl's brown shoulder-length hair, white glasses where visible from overhead, beige jacket over green plaid layer, gray cargo trousers, orange socks and orange sneakers. Solid perforated short-handled padel racket must be ORANGE matching her socks, not purple. Same curved dynamic white air trail behind racket as image 3 but pale orange highlights instead of purple, crisp tapered pixel streaks, full trail contained in frame. North-facing top-down overhead camera, no front-facing portrait. Strict crisp retro pixel-art matching all references, limited flat palette, no blur or soft gradients. True transparent background. No court, ground shadow, text or ball. Single sprite not a sheet. Same pose and action timing as boy, do not copy his identity, headband or outfit.
