@@ -4,6 +4,16 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     throw new Error("The ski game needs a 2D canvas");
   }
 
+  const buriedBoy = new Image();
+  buriedBoy.src = "assets/characters/boy/ski/buried-in-snow.png";
+  const racer = new Image();
+  racer.src = "assets/characters/ski/red-racer.png";
+  const girl = new Image();
+  girl.src = "assets/characters/girl/ski/confident-front-overhead.png";
+  const boy = new Image();
+  boy.src = "assets/characters/boy/ski/uncontrolled-front-overhead.png";
+  const departureDelay = 2;
+  let departureElapsed = 0;
   const slope = new Image();
   const startGate = new Image();
   const finishGate = new Image();
@@ -35,7 +45,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
 
   const steer = () => {
     // The reflected phase keeps the same position and reverses lateral velocity.
-    if (finish && !paused) phase = Math.PI - phase;
+    if (finish && !paused && departureElapsed >= departureDelay) phase = Math.PI - phase;
   };
 
   canvas.addEventListener("click", steer);
@@ -67,24 +77,78 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       }
     }
 
-    const drawGate = (image: HTMLImageElement, lineY: number, lineRatio: number) => {
+    const drawGate = (image: HTMLImageElement, lineY: number, lineRatio: number,
+      layer: "whole" | "lower" | "upper" = "whole") => {
       if (!ready(image)) return;
       // Gate pole centers are at approximately 7.2% and 92.8%.
       const gateWidth = Math.round((rightEdge - leftEdge) / 0.856);
       const gateHeight = Math.round(gateWidth * image.naturalHeight / image.naturalWidth);
       const y = Math.round(lineY - gateHeight * lineRatio);
       if (y > height || y + gateHeight < 0) return;
-      drawing.drawImage(image, Math.round((width - gateWidth) / 2), y, gateWidth, gateHeight);
+      const x = Math.round((width - gateWidth) / 2);
+      if (layer === "whole") {
+        drawing.drawImage(image, x, y, gateWidth, gateHeight);
+      } else {
+        // The banner ends above 35% of the source; share one exact cut
+        // between both layers so there is no gap or overlap.
+        const sourceCut = Math.round(image.naturalHeight * 0.35);
+        const targetCut = Math.round(gateHeight * sourceCut / image.naturalHeight);
+        const sourceY = layer === "upper" ? 0 : sourceCut;
+        const sourceHeight = layer === "upper" ? sourceCut : image.naturalHeight - sourceCut;
+        const targetY = layer === "upper" ? y : y + targetCut;
+        const targetHeight = layer === "upper" ? targetCut : gateHeight - targetCut;
+        drawing.drawImage(image, 0, sourceY, image.naturalWidth, sourceHeight,
+          x, targetY, gateWidth, targetHeight);
+      }
     };
-    drawGate(startGate, playerY - distance, 0.87);
-    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90);
+
+    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "lower");
 
     drawing.fillStyle = "#ad422f";
     for (const opponent of opponents) {
-      drawing.fillRect(opponent.x - skierWidth / 2, opponent.y, skierWidth, skierHeight);
+      if (ready(racer)) {
+        const racerWidth = 40;
+        const racerHeight = racerWidth * racer.naturalHeight / racer.naturalWidth;
+        drawing.drawImage(racer, opponent.x - racerWidth / 2,
+          opponent.y + skierHeight - racerHeight, racerWidth, racerHeight);
+      } else {
+        drawing.fillRect(opponent.x - skierWidth / 2, opponent.y, skierWidth, skierHeight);
+      }
     }
-    drawing.fillStyle = "#2647a5";
-    drawing.fillRect(playerX - skierWidth / 2, playerY, skierWidth, skierHeight);
+    // The buried boy is anchored beyond the finish, entering with the scenery.
+    if (ready(buriedBoy)) {
+      const buriedWidth = 64;
+      const buriedHeight = buriedWidth * buriedBoy.naturalHeight / buriedBoy.naturalWidth;
+      const buriedY = playerY + (duration - elapsed) * speed + 40 - buriedHeight;
+      if (buriedY < height && buriedY + buriedHeight > 0) {
+        drawing.drawImage(buriedBoy, center + 28, Math.round(buriedY), buriedWidth, buriedHeight);
+      }
+    }
+    if (ready(boy) && departureElapsed < departureDelay) {
+      const boyWidth = 48;
+      const boyHeight = Math.round(boyWidth * boy.naturalHeight / boy.naturalWidth);
+      const boyY = playerY - boyHeight + skierHeight + departureElapsed * 180;
+      if (boyY < height) {
+        drawing.drawImage(boy, center + 28, Math.round(boyY), boyWidth, boyHeight);
+      }
+    }
+    if (ready(girl)) {
+      const girlWidth = 48;
+      const girlHeight = girlWidth * girl.naturalHeight / girl.naturalWidth;
+      // The original sprite points right; velocity is the derivative of sin(phase).
+      const facing = Math.cos(phase) < 0 ? -1 : 1;
+      drawing.save();
+      drawing.translate(playerX, playerY + skierHeight - girlHeight);
+      drawing.scale(facing, 1);
+      drawing.drawImage(girl, -girlWidth / 2, 0, girlWidth, girlHeight);
+      drawing.restore();
+    } else {
+      drawing.fillStyle = "#2647a5";
+      drawing.fillRect(playerX - skierWidth / 2, playerY, skierWidth, skierHeight);
+    }
+    // Gate banners are overhead: every character passes underneath.
+    drawGate(startGate, playerY - distance, 0.87);
+    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "upper");
   };
 
   const endRun = (won: boolean, message: string) => {
@@ -98,12 +162,22 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     pendingFrame = undefined;
     const seconds = Math.min((timestamp - (lastFrame ?? timestamp)) / 1000, 0.05);
     lastFrame = timestamp;
+    if (departureElapsed < departureDelay) {
+      departureElapsed = Math.min(departureDelay, departureElapsed + seconds);
+      draw(center);
+      status.textContent = departureElapsed < departureDelay
+        ? `Мальчик стартовал! Твой старт через ${Math.ceil(departureDelay - departureElapsed)} с`
+        : `До финиша: ${duration} с`;
+      pendingFrame = requestAnimationFrame(frame);
+      return;
+    }
     elapsed += seconds;
     phase += seconds * 0.95;
     const playerX = center + amplitude * Math.sin(phase);
 
     for (const opponent of opponents) opponent.y += seconds * 210;
-    opponents = opponents.filter((opponent) => opponent.y < height);
+    const racerHeight = ready(racer) ? 40 * racer.naturalHeight / racer.naturalWidth : skierHeight;
+    opponents = opponents.filter((opponent) => opponent.y + skierHeight - racerHeight < height);
     if (elapsed >= nextSpawn) {
       const margin = skierWidth / 2 + 7;
       opponents.push({
@@ -135,6 +209,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   return {
     start(onFinish: (won: boolean) => void) {
       phase = 0;
+      departureElapsed = 0;
       elapsed = 0;
       nextSpawn = 1.3;
       lastFrame = undefined;
@@ -142,7 +217,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       opponents = [];
       finish = onFinish;
       canvas.hidden = false;
-      status.textContent = `До финиша: ${duration} с`;
+      status.textContent = "Мальчик стартует первым. Твой старт через 2 с";
       draw(center);
       canvas.focus();
       pendingFrame = requestAnimationFrame(frame);

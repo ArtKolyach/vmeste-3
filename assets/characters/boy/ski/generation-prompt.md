@@ -1,0 +1,7 @@
+# Ski boy: uncontrolled front overhead
+
+Revision: built-in image_gen edit of the first sprite with canonical boy reference. Redesign as coarse chibi readable at 48px wide, native-looking 48x60 grid, large square pixels, 16-color target palette, chunky outlines, flat clusters, giant head about 40% of body height, tiny torso and short limbs. Preserve clothing, purple equipment, outward splayed skis, startled face and elevated front view. Transparent background, no tiny details, blur, gradients, dithering or decorative marks.
+
+Generated with built-in image_gen. References: boy/default/idle-front.png for character identity; user ski photo for costume only.
+
+Prompt: Isolated pixel-art male character on transparent background. Preserve canonical brown hair, small moustache, face and warm skin. Lime green ski jacket with black shoulders, sleeves and upper chest, white trousers, dark boots and gloves, dark helmet with raised goggles. Losing control, legs apart, knees bent, arms spread holding two purple poles. Purple skis matching the headband hue, front tips diverging toward bottom-left and bottom-right, farther apart than tails; not snowplow, parallel or crossed. Boots attached to skis. Elevated front camera looking down approximately 35 degrees, face, chest, legs and ski tops visible. Mild startled expression. Entire sprite with padding. Crisp pixel art, limited palette, hard pixel shadows, no smoothing, gradients, scenery or text.

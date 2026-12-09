@@ -1,0 +1,7 @@
+# Confident skier
+
+Revision: built-in image_gen edit of the first sprite with canonical girl reference. Redesign as coarse chibi readable at 48px wide, native-looking 48x60 grid, large square pixels, 16-color target palette, chunky outlines, flat clusters, giant helmet/head about 40% of body height, tiny torso and short limbs. Preserve blue jacket, black trousers, white helmet, concealed face, orange equipment, parallel skis and confident bent-knee pose toward image right. Transparent background, no tiny details, blur, gradients or dithering.
+
+Generated with built-in image_gen. References: girl/default/front.png for character identity; user ski photo for clothing; boy/ski/uncontrolled-front-overhead.png for matching pixel-art style and camera.
+
+Prompt: One isolated female skier on transparent background. Royal blue jacket, black trousers and gloves, white helmet, opaque orange ski goggles and orange face covering hiding all facial features. Subtle brown hair. Orange skis and both poles, consistent with canonical girl's orange socks. Confident balanced stance, moderately bent knees, slight forward lean, three-quarter front turn of about 25 degrees. Parallel skis at hip width pointing toward foreground and slightly image right. Elbows close to body, poles gathered along sides. Elevated front camera looking down about 35 degrees, helmet top, chest, knees and ski tops visible. Entire sprite with padding. Crisp square pixel art, limited palette, hard shading, no smoothing, gradients, scenery, text or logos.

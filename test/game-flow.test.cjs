@@ -14,13 +14,15 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   let pongBallY = 320;
   const characterPoses = new Map();
   let resizeStairs;
+  let imageOriginX = 0;
   const context = {
     save() {},
     restore() {},
-    translate() {},
+    translate(x) { imageOriginX = x; },
     rotate() {},
     scale() {},
     drawImage(image, x, y, width) {
+      if (image.src.includes("girl/ski/")) playerX = imageOriginX;
       const character = image.src.match(/characters\/(boy|girl)\/default\/pong-(idle|hit)-overhead/);
       if (character) characterPoses.set(character[1], character[2]);
       if (image.src.endsWith("/padel-ball.png")) pongBallY = y + width / 2;
@@ -195,9 +197,10 @@ test("landscape pauses skiing and an in-flight stair jump until portrait returns
   game.rotate(true);
   for (let i = 0; i < 150; i++) assert.equal(game.tick(), skiX);
   assert.equal(message.hidden, false);
-  assert.equal(game.status.textContent, "До финиша: 30 с");
+  assert.match(game.status.textContent, /старт/);
   game.rotate(false);
   game.tick();
+  for (let i = 0; i < 125; i++) game.tick();
   assert.ok(game.tick() > skiX);
   selectStage(game, 3);
   game.stairs.click();
@@ -269,7 +272,7 @@ test("fullscreen fallback keeps start and retry inside the game area", async () 
   assert.equal(get("game-action").textContent, "Начать спуск");
   get("game-action").click();
   assert.equal(get("game-menu").hidden, true);
-  for (let i = 0; i < 140; i++) game.tick();
+  for (let i = 0; i < 280; i++) game.tick();
   assert.equal(get("game-action").textContent, "Повторить спуск");
   await get("exit-play-mode").click();
   assert.equal(get("dev-actions").hidden, false);
@@ -279,7 +282,7 @@ test("leaving the slope falls and offers a fresh attempt", () => {
   const game = launch();
   selectStage(game, 2);
   game.button.click();
-  for (let i = 0; i < 100; i++) game.tick();
+  for (let i = 0; i < 240; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
   assert.equal(game.button.textContent, "Повторить спуск");
   game.button.click();
@@ -297,7 +300,7 @@ test("skipping active stages cancels animations and reaches the final screen", (
   game.skip.click();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
   game.button.click();
-  for (let i = 0; i < 100; i++) game.tick();
+  for (let i = 0; i < 240; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
   game.skip.click();
   assert.equal(game.title.textContent, "Подъём по лестнице");
@@ -372,7 +375,7 @@ test("a faster skier hitting the player ends the run", () => {
   selectStage(game, 2);
   game.button.click();
   let movingRight = true;
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 380; i++) {
     const x = game.tick();
     if (movingRight ? x >= 182 : x <= 178) {
       game.slope.click();
@@ -387,7 +390,7 @@ function finishSki() {
   selectStage(game, 2);
   game.button.click();
   let movingRight = true;
-  for (let i = 0; i < 2000; i++) {
+  for (let i = 0; i < 2200; i++) {
     const x = game.tick();
     if (movingRight ? x >= 235 : x <= 125) {
       game.slope.click();
@@ -411,7 +414,7 @@ test("replaying a finished descent starts a fresh attempt on the same stage", ()
   game.retry.click();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
   assert.equal(game.button.hidden, true);
-  assert.equal(game.status.textContent, "До финиша: 30 с");
+  assert.match(game.status.textContent, /старт/);
   assert.equal(game.tick(), 180);
 });
 
