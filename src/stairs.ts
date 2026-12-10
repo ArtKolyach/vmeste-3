@@ -438,7 +438,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     const dy = event.clientY - pointerStart.y;
     pointerStart = undefined;
     suppressClick = Math.max(Math.abs(dx), Math.abs(dy)) >= 24;
-    if (finish && Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy)) {
+    if (finish && !paused && Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy)) {
       const nextLane = Math.max(0, Math.min(2, lane + Math.sign(dx)));
       if (isStairLaneBlocked(landed, nextLane) ||
           (jumping && isStairLaneBlocked(landed + 1, nextLane))) {
@@ -503,6 +503,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         pointerStart = undefined;
         suppressClick = true;
       } else {
+        suppressClick = false;
         pendingFrame = requestAnimationFrame(frame);
       }
     },

@@ -2,19 +2,16 @@ const miniGames = [
   {
     kind: "pong",
     title: "Понг",
-    description: `Веди палец по своей половине поля. На клавиатуре используй A и D для верхней ракетки, стрелки для нижней. Матч до ${pongWinningScore} очков.`,
     action: "Начать матч",
   },
   {
     kind: "ski",
     title: "Горнолыжный спуск",
-    description: "Кликай по трассе или нажимай пробел, чтобы менять направление. Держись между столбиками и избегай других лыжников.",
     action: "Начать спуск",
   },
   {
     kind: "stairs",
     title: "Подъём по лестнице",
-    description: `Поднимись на ${stairCount} ступени. Тап — прыжок, свайп — смена линии. Собирай жёлтые предметы, чтобы восстановить выносливость.`,
     action: "Прыгнуть",
   },
 ];
@@ -23,21 +20,19 @@ const screens = [
   {
     kind: "intro",
     title: "Вместе",
-    description: `Пройди все этапы по порядку. Всего этапов: ${miniGames.length}.`,
     action: "Начать",
   },
   ...miniGames,
   {
     kind: "final",
     title: "Финал",
-    description: "",
     action: "Начать заново",
   },
 ];
 
 function mountGame() {
   const title = document.getElementById("screen-title");
-  const description = document.getElementById("screen-description");
+
   const button = document.getElementById("game-action");
   const retry = document.getElementById("game-retry");
   const skip = document.getElementById("screen-skip");
@@ -58,7 +53,7 @@ function mountGame() {
   const exitPlay = document.getElementById("exit-play-mode");
   const devHeading = document.getElementById("dev-heading");
   const devActions = document.getElementById("dev-actions");
-  if (!title || !description || !button || !retry || !skip || !previous || !stageSelect ||
+  if (!title || !button || !retry || !skip || !previous || !stageSelect ||
       !slope || !stairs || !pong || !orientationPause || !stairsHud || !stamina || !status ||
       !gameArea || !gameFrame || !gameMenu || !gameTitle || !enterPlay || !exitPlay || !devHeading || !devActions) {
     throw new Error("Game screen is missing required elements");
@@ -69,6 +64,7 @@ function mountGame() {
   let stairsResult: boolean | undefined;
   let pongCompleted = false;
   let playMode = false;
+  let awaitingStart = false;
   const skiGame = createSkiGame(slope, status);
   const stairGame = createStairGame(stairs, status, stamina);
   const pongGame = createPongGame(pong, status);
@@ -92,9 +88,9 @@ function mountGame() {
     gameFrame.inert = paused;
     devHeading.inert = paused;
     devActions.inert = paused;
-    skiGame.setPaused(paused);
-    stairGame.setPaused(paused);
-    pongGame.setPaused(paused);
+    skiGame.setPaused(paused || awaitingStart);
+    stairGame.setPaused(paused || awaitingStart);
+    pongGame.setPaused(paused || awaitingStart);
     if (paused && !wasPaused) orientationPause.focus();
     if (!paused && wasPaused) focusGame();
   };
@@ -195,7 +191,8 @@ function mountGame() {
     focusGame();
   };
 
-  const startAttempt = (stairStartStep = 0) => {
+  const startAttempt = (stairStartStep = 0, preview = false) => {
+    awaitingStart = preview;
     const kind = screens[currentScreen].kind;
     retry.hidden = false;
     button.hidden = true;
@@ -221,6 +218,12 @@ function mountGame() {
         finishAttempt(true);
       });
     }
+    if (preview) {
+      setAction("START");
+      button.hidden = false;
+      retry.hidden = true;
+    }
+    button.classList.toggle("start-action", preview);
     syncGameMenu();
     syncOrientationPause();
     focusGame();
@@ -229,7 +232,7 @@ function mountGame() {
   const renderScreen = () => {
     const screen = screens[currentScreen];
     title.textContent = screen.title;
-    description.textContent = screen.description;
+
     setAction(screen.action);
     button.hidden = false;
     retry.hidden = true;
@@ -237,11 +240,10 @@ function mountGame() {
     previous.disabled = currentScreen === 0;
     stageSelect.value = currentScreen >= 1 && currentScreen <= miniGames.length ? String(currentScreen) : "";
     stairsHud.hidden = screen.kind !== "stairs";
-    if (screen.kind === "stairs") {
-      startAttempt();
+    if (miniGames.some(game => game.kind === screen.kind)) {
+      startAttempt(0, true);
       return;
     }
-    if (screen.kind === "pong") status.textContent = `Двигайте ракетки на своих половинах. Матч до ${pongWinningScore} очков.`;
     syncGameMenu();
   };
 
@@ -255,6 +257,8 @@ function mountGame() {
     stairs.hidden = true;
     pong.hidden = true;
     status.textContent = "";
+    awaitingStart = false;
+    button.classList.toggle("start-action", false);
     currentScreen = nextScreen;
     renderScreen();
     focusGame();
@@ -282,12 +286,30 @@ function mountGame() {
 
   const runScreenAction = () => {
     if (button.hidden) return;
+    if (awaitingStart) {
+      awaitingStart = false;
+      button.hidden = true;
+      retry.hidden = false;
+      button.classList.toggle("start-action", false);
+      syncGameMenu();
+      syncOrientationPause();
+      focusGame();
+      return;
+    }
     const kind = screens[currentScreen].kind;
     if ((kind === "ski" && !skiCompleted) ||
         (kind === "stairs" && stairsResult === false) ||
         (kind === "pong" && !pongCompleted)) startAttempt();
     else advance();
   };
+
+  // Capture the launch click before canvas handlers can treat it as gameplay.
+  gameFrame.addEventListener("click", (event) => {
+    if (!awaitingStart || !orientationPause.hidden || event.target === exitPlay) return;
+    event.preventDefault();
+    event.stopPropagation();
+    runScreenAction();
+  }, true);
 
   button.addEventListener("click", runScreenAction);
   retry.addEventListener("click", () => {

@@ -23,17 +23,17 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const ready = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
   const speed = 115;
 
-  const width = canvas.width;
+  let width = canvas.width;
   const height = canvas.height;
-  const center = width / 2;
-  const leftEdge = 25;
-  const rightEdge = width - leftEdge;
+  let center = width / 2;
+  let leftEdge = width * 25 / 360;
+  let rightEdge = width - leftEdge;
   const playerY = Math.round(height * 0.68);
   const skierWidth = 16;
   const skierHeight = 24;
   const duration = 30;
   const spawnInterval = 1.7;
-  const amplitude = 170;
+  let amplitude = width * 170 / 360;
   let phase = 0;
   let elapsed = 0;
   let nextSpawn = 1.3;
@@ -151,6 +151,22 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "upper");
   };
 
+  const resize = () => {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    const nextWidth = Math.max(1, Math.round(height * canvas.clientWidth / canvas.clientHeight));
+    if (nextWidth === width) return;
+    const ratio = nextWidth / width;
+    for (const opponent of opponents) opponent.x *= ratio;
+    width = nextWidth;
+    canvas.width = width;
+    center = width / 2;
+    leftEdge = width * 25 / 360;
+    rightEdge = width - leftEdge;
+    amplitude = width * 170 / 360;
+    draw(departureElapsed < departureDelay ? center : center + amplitude * Math.sin(phase));
+  };
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(resize).observe(canvas);
+
   const endRun = (won: boolean, message: string) => {
     const onFinish = finish;
     finish = undefined;
@@ -206,6 +222,10 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     pendingFrame = requestAnimationFrame(frame);
   };
 
+  [buriedBoy, racer, girl, boy, slope, startGate, finishGate].forEach(image => {
+    image.onload = () => { if (paused && elapsed === 0) draw(center); };
+  });
+
   return {
     start(onFinish: (won: boolean) => void) {
       phase = 0;
@@ -217,6 +237,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       opponents = [];
       finish = onFinish;
       canvas.hidden = false;
+      resize();
       status.textContent = "Мальчик стартует первым. Твой старт через 2 с";
       draw(center);
       canvas.focus();

@@ -3,6 +3,43 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
+test('ski resizes its world to the viewport while keeping sprite proportions and progress', () => {
+  let resize, frame, girl, origin = 0;
+  const drawing = {
+    fillRect() {}, save() {}, restore() {}, scale() {},
+    translate(x) { origin = x; },
+    drawImage(image, x, y, width, height) {
+      if (image.src.includes('girl/ski')) girl = { x: origin, width, height };
+    },
+  };
+  const sandbox = {
+    Image: class { complete = true; naturalWidth = 100; naturalHeight = 120; },
+    ResizeObserver: class { constructor(callback) { resize = callback; } observe() {} },
+    requestAnimationFrame(callback) { frame = callback; return 1; },
+    cancelAnimationFrame() {},
+  };
+  runInNewContext(readFileSync('dist/ski.js', 'utf8'), sandbox);
+  const canvas = { width: 360, height: 640, clientWidth: 390, clientHeight: 844,
+    getContext: () => drawing, addEventListener() {}, focus() {} };
+  const status = {};
+  sandbox.createSkiGame(canvas, status).start(() => {});
+  assert.equal(canvas.width, Math.round(640 * 390 / 844));
+  assert.equal(girl.width, 48);
+  assert.equal(girl.height, 57.6);
+  frame(0);
+  for (let i = 1; i <= 44; i++) frame(i * 50);
+  const progress = status.textContent;
+  const relativeX = girl.x / canvas.width;
+  canvas.clientWidth = 600;
+  canvas.clientHeight = 800;
+  resize();
+  assert.equal(canvas.width, 480);
+  assert.ok(Math.abs(girl.x / canvas.width - relativeX) < 1e-10);
+  assert.equal(girl.width, 48);
+  assert.equal(girl.height, 57.6);
+  assert.equal(status.textContent, progress);
+});
+
 test('buried boy enters before crossing finish and racers use sprites', () => {
   let frame, playerX = 180, originX = 0, won, buried;
   let racerSeen = false;

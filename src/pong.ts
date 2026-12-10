@@ -41,6 +41,16 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   let velocityX = 0;
   let velocityY = 0;
   let serveDelay = 0;
+  let scoreTime = 0;
+  let roundDelay = 0;
+  const upperScore = document.getElementById("pong-score-top");
+  const hideScore = () => {
+    status.textContent = "";
+    if (upperScore) upperScore.textContent = "";
+  };
+  let waitingForServe = false;
+  let nextServe = 1;
+  let matchWon = false;
   let lastFrame: number | undefined;
   let pendingFrame: number | undefined;
   let finish: (() => void) | undefined;
@@ -134,33 +144,30 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     serveDelay = 0.65;
   };
 
-  const renderScore = (prefix = "") => {
-    status.textContent = prefix;
-    const upper = document.createElement("span");
-    upper.style.color = paddleColors[0];
-    upper.style.fontWeight = "700";
-    upper.textContent = `Верхний ${scores[0]}`;
-    const lower = document.createElement("span");
-    lower.style.color = paddleColors[1];
-    lower.style.fontWeight = "700";
-    lower.textContent = `${scores[1]} Нижний`;
-    status.append(upper, " : ", lower);
+  const renderScore = () => {
+    for (const target of [status, upperScore]) {
+      if (!target) continue;
+      target.textContent = "";
+      const upper = document.createElement("span");
+      upper.style.color = paddleColors[0];
+      upper.textContent = String(scores[0]);
+      const lower = document.createElement("span");
+      lower.style.color = paddleColors[1];
+      lower.textContent = String(scores[1]);
+      target.append(upper, " : ", lower);
+    }
   };
 
   const scorePoint = (player: number) => {
     scores[player]++;
-    if (scores[player] === pongWinningScore) {
-      const winner = player === 0 ? "Верхний" : "Нижний";
-      renderScore(`${winner} игрок победил · `);
-      const onFinish = finish;
-      finish = undefined;
-      fingers.clear();
-      keys.clear();
-      onFinish?.();
-      return;
-    }
     renderScore();
-    serve(1 - player);
+    scoreTime = 1;
+    roundDelay = 0.5;
+    waitingForServe = true;
+    nextServe = 1 - player;
+    matchWon = scores[player] === pongWinningScore;
+    fingers.clear();
+    keys.clear();
   };
 
   const updateBall = (seconds: number) => {
@@ -199,6 +206,29 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     pendingFrame = undefined;
     const seconds = Math.min((timestamp - (lastFrame ?? timestamp)) / 1000, 0.04);
     lastFrame = timestamp;
+    if (waitingForServe) {
+      if (scoreTime > 0) {
+        scoreTime = Math.max(0, scoreTime - seconds);
+        if (scoreTime === 0) {
+          hideScore();
+          if (matchWon) {
+            const onFinish = finish;
+            finish = undefined;
+            onFinish?.();
+          }
+        }
+      } else if (!matchWon) {
+        roundDelay = Math.max(0, roundDelay - seconds);
+        if (roundDelay === 0) {
+          waitingForServe = false;
+          serve(nextServe);
+          serveDelay = 0;
+        }
+      }
+      draw();
+      if (finish) pendingFrame = requestAnimationFrame(frame);
+      return;
+    }
     for (let player = 0; player < hitRemaining.length; player++) {
       hitRemaining[player] = Math.max(0, hitRemaining[player] - seconds);
     }
@@ -217,8 +247,10 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     setPaddle(player, (event.clientX - bounds.left) * width / bounds.width);
   };
 
+
+
   canvas.addEventListener("pointerdown", (event) => {
-    if (!finish || paused || event.button !== 0) return;
+    if (!finish || paused || waitingForServe || event.button !== 0) return;
     const bounds = canvas.getBoundingClientRect();
     const player = event.clientY - bounds.top < bounds.height / 2 ? 0 : 1;
     if ([...fingers.values()].includes(player)) return;
@@ -238,12 +270,21 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   canvas.addEventListener("lostpointercapture", releaseFinger);
 
   canvas.addEventListener("keydown", (event) => {
+    if (event.code === "Space" || event.code === "Enter") {
+      event.preventDefault();
+      return;
+    }
+    if (waitingForServe) return;
     if (!finish || paused || !controls.some((pair) => pair.includes(event.code))) return;
     event.preventDefault();
     keys.add(event.code);
   });
   canvas.addEventListener("keyup", (event) => keys.delete(event.code));
   canvas.addEventListener("blur", () => keys.clear());
+
+  [courtImage, ballImage, ...playerImages, ...hitImages].forEach(image => {
+    image.onload = () => { if (paused) draw(); };
+  });
 
   return {
     start(onFinish: () => void) {
@@ -253,7 +294,11 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       paused = false;
       finish = onFinish;
       serve(1);
-      renderScore();
+      scoreTime = 0;
+      waitingForServe = false;
+      matchWon = false;
+      hideScore();
+      roundDelay = 0;
       canvas.hidden = false;
       draw();
       canvas.focus();
@@ -266,6 +311,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       else pendingFrame = requestAnimationFrame(frame);
     },
     stop() {
+      if (upperScore) upperScore.textContent = "";
       hitRemaining.fill(0);
       clearFrame();
       finish = undefined;
