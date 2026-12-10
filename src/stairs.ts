@@ -32,6 +32,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   };
   const straight = loadAsset("cascade-straight");
   const centerBlock = loadAsset("cascade-center-block");
+  const terraceFloor = loadAsset("cascade-terrace-floor");
   const flowerbed = loadAsset("flowerbed");
   const couple = loadAsset("couple-climbing");
   const juice = loadAsset("pomegranate-juice");
@@ -77,8 +78,24 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     const playerStepY = height * 0.62;
     const cameraY = playerStepY + (landed + progress) * stepHeight;
     drawing.imageSmoothingEnabled = false;
-    drawing.fillStyle = "#d6c4a5";
+    drawing.fillStyle = "#8fc9ed";
     drawing.fillRect(0, 0, width, height);
+
+    // The lower landing starts immediately below step zero and scrolls
+    // with the route; the area above the summit stays sky blue.
+    const landingY = Math.round(cameraY + stepHeight);
+    if (landingY < height) {
+      drawing.fillStyle = "#d6c4a5";
+      drawing.fillRect(0, landingY, width, height - landingY);
+      if (ready(terraceFloor)) {
+        const tileSize = Math.max(1, Math.round(laneWidth));
+        for (let y = landingY; y < height; y += tileSize) {
+          for (let x = 0; x < width; x += tileSize) {
+            drawing.drawImage(terraceFloor, x, y, tileSize, tileSize);
+          }
+        }
+      }
+    }
 
     const firstStep = Math.max(0, Math.floor((cameraY - height) / stepHeight));
     const lastStep = Math.min(stairCount, Math.ceil(cameraY / stepHeight));
@@ -126,7 +143,83 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         const blockHeight = (last - first + 1) * stepHeight;
         drawing.fillStyle = blockedLane === 1 ? "#bdab8c" : "#3b5725";
         drawing.fillRect(x, top, laneWidth, blockHeight);
-        const image = blockedLane === 1 ? centerBlock : flowerbed;
+        if (blockedLane === 1) {
+          if (ready(terraceFloor)) {
+            for (let offset = 0; offset < blockHeight; offset += laneWidth) {
+              const h = Math.min(laneWidth, blockHeight - offset);
+              if (top + offset > height || top + offset + h < 0) continue;
+              drawing.drawImage(terraceFloor, 0, 0, terraceFloor.naturalWidth,
+                terraceFloor.naturalHeight * h / laneWidth,
+                Math.round(x), Math.round(top + offset), Math.ceil(laneWidth), Math.ceil(h));
+            }
+          }
+          const fountainHeight = Math.min(blockHeight, laneWidth * 2);
+          const fountainY = top + blockHeight - fountainHeight;
+          if (ready(centerBlock) && fountainY < height && fountainY + fountainHeight > 0) {
+            drawing.drawImage(centerBlock, 150, 46, 212, 430,
+              Math.round(x), Math.round(fountainY), Math.ceil(laneWidth), Math.round(fountainHeight));
+          }
+          // Continuous pixel-stone edging joins the terrace to the fountain
+          // and separates the entire central block from both stair flights.
+          const edge = Math.max(2, Math.round(laneWidth * 4 / 212));
+          const left = Math.round(x);
+          const right = Math.round(x + laneWidth);
+          const blockTop = Math.round(top);
+          const borderHeight = Math.ceil(blockHeight);
+          drawing.fillStyle = "#554332";
+          drawing.fillRect(left, blockTop, edge, borderHeight);
+          drawing.fillRect(right - edge, blockTop, edge, borderHeight);
+          drawing.fillStyle = "#f2d4ae";
+          drawing.fillRect(left + edge, blockTop, edge * 2, borderHeight);
+          drawing.fillRect(right - edge * 3, blockTop, edge * 2, borderHeight);
+          drawing.fillStyle = "#ae8865";
+          drawing.fillRect(left + edge * 3, blockTop, edge, borderHeight);
+          drawing.fillRect(right - edge * 4, blockTop, edge, borderHeight);
+          // Close only the uphill end, without adding seams between floor tiles.
+          drawing.fillStyle = "#554332";
+          drawing.fillRect(left, blockTop, right - left, edge);
+          drawing.fillStyle = "#f2d4ae";
+          drawing.fillRect(left + edge, blockTop + edge, right - left - edge * 2, edge * 2);
+          drawing.fillStyle = "#ae8865";
+          drawing.fillRect(left + edge, blockTop + edge * 3, right - left - edge * 2, edge);
+          // Inset shadows sit inside the coping: discrete bands preserve
+          // the pixel-art style and make the terrace read as recessed.
+          const inset = edge * 4;
+          const innerLeft = left + inset;
+          const innerRight = right - inset;
+          const innerTop = blockTop + inset;
+          const innerBottom = blockTop + borderHeight;
+          const shades = ["rgba(48, 31, 24, 0.32)", "rgba(48, 31, 24, 0.18)", "rgba(48, 31, 24, 0.08)"];
+          const innerHeight = innerBottom - innerTop;
+          const rowHeight = edge * 2;
+          for (let row = 0; row < innerHeight; row += rowHeight) {
+            const rowY = innerTop + row;
+            const h = Math.min(rowHeight, innerHeight - row);
+            if (rowY > height || rowY + h < 0) continue;
+            // Local block height, not screen position: narrow at the entrance,
+            // progressively deeper toward the uphill end.
+            const uphill = 1 - row / innerHeight;
+            const thickness = edge * (1 + Math.floor(uphill * 3));
+            for (let band = 0; band < shades.length; band++) {
+              const offset = band * thickness;
+              drawing.fillStyle = shades[band]!;
+              // Top and side shadows share bands without double-dark corners.
+              if (row < edge * 4 * shades.length) {
+                const topBand = Math.floor(row / (edge * 4));
+                if (band > topBand) continue;
+                if (band === topBand) {
+                  drawing.fillRect(innerLeft + offset, rowY,
+                    innerRight - innerLeft - offset * 2, h);
+                  continue;
+                }
+              }
+              drawing.fillRect(innerLeft + offset, rowY, thickness, h);
+              drawing.fillRect(innerRight - offset - thickness, rowY, thickness, h);
+            }
+          }
+          continue;
+        }
+        const image = flowerbed;
         if (ready(image)) {
           // Repeat bounded architectural modules, rather than stretching one
           // small sprite across thirty steps. Art stays inside collision lanes.
