@@ -33,6 +33,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   const straight = loadAsset("cascade-straight");
   const centerBlock = loadAsset("cascade-center-block");
   const terraceFloor = loadAsset("cascade-terrace-floor");
+  const summit = loadAsset("cascade-summit-overhead");
   const flowerbed = loadAsset("flowerbed");
   const couple = loadAsset("couple-climbing");
   const juice = loadAsset("pomegranate-juice");
@@ -88,8 +89,20 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     drawing.fillStyle = "#8fc9ed";
     drawing.fillRect(0, 0, width, height);
 
+    const summitY = Math.round(cameraY - stairCount * stepHeight);
+    if (summitY > 0 && ready(summit)) {
+      // Cover the entire summit reveal at the final camera position.
+      // Keep a fixed scale throughout the approach and preserve aspect ratio.
+      const scale = Math.max(width / summit.naturalWidth,
+        Math.ceil(playerStepY) / summit.naturalHeight);
+      const sceneWidth = Math.ceil(summit.naturalWidth * scale);
+      const sceneHeight = Math.ceil(summit.naturalHeight * scale);
+      drawing.drawImage(summit, Math.round((width - sceneWidth) / 2),
+        summitY - sceneHeight, sceneWidth, sceneHeight);
+    }
+
     // The lower landing starts immediately below step zero and scrolls
-    // with the route; the area above the summit stays sky blue.
+    // with the route.
     const landingY = Math.round(cameraY + stepHeight);
     if (landingY < height) {
       drawing.fillStyle = "#d6c4a5";
@@ -456,7 +469,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   });
 
   return {
-    start(onFinish: (won: boolean) => void) {
+    start(onFinish: (won: boolean) => void, startStep = 0) {
       if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
       pickupLanes.clear();
       hoverTime = 0;
@@ -468,7 +481,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       lane = 1;
       pointerStart = undefined;
       suppressClick = false;
-      landed = 0;
+      landed = Math.max(0, Math.min(stairCount - 1, Math.floor(startStep)));
       jumpTime = 0;
       jumping = false;
       paused = false;

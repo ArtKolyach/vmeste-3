@@ -195,7 +195,7 @@ function mountGame() {
     focusGame();
   };
 
-  const startAttempt = () => {
+  const startAttempt = (stairStartStep = 0) => {
     const kind = screens[currentScreen].kind;
     retry.hidden = false;
     button.hidden = true;
@@ -212,7 +212,7 @@ function mountGame() {
       stairGame.start((won) => {
         stairsResult = won;
         finishAttempt(won, "Повторить подъём");
-      });
+      }, stairStartStep);
     } else if (kind === "pong") {
       pongGame.stop();
       pongCompleted = false;
@@ -261,6 +261,13 @@ function mountGame() {
   };
 
   const advance = () => goToScreen((currentScreen + 1) % screens.length);
+
+  document.getElementById("stairs-jump-540")?.addEventListener("click", () => {
+    if (playMode) return;
+    const stairScreen = screens.findIndex(screen => screen.kind === "stairs");
+    goToScreen(stairScreen);
+    startAttempt(540);
+  });
 
   skip.addEventListener("click", advance);
   previous.addEventListener("click", () => {

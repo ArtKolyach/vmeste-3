@@ -40,7 +40,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
     },
   };
   const elements = new Map(
-    ["screen-title", "screen-description", "screen-skip", "ski-slope", "stairs", "ski-status", "stairs-hud", "stamina",
+    ["stairs-jump-540", "screen-title", "screen-description", "screen-skip", "ski-slope", "stairs", "ski-status", "stairs-hud", "stamina",
       "game-area", "game-menu", "game-title", "game-action", "enter-play-mode", "exit-play-mode", "dev-heading", "dev-actions",
       "screen-prev", "stage-select", "pong", "orientation-pause", "game-frame", "game-retry"]
       .map((id) => [id, {
@@ -463,6 +463,18 @@ function jumpSteps(game, steps) {
     for (let frame = 0; frame < 10; frame++) game.tick();
   }
 }
+
+test("admin shortcut starts stairs at step 540 with full stamina", () => {
+  const game = launch();
+  game.elements.get("stairs-jump-540").click();
+  assert.equal(game.status.textContent, "540 / 572");
+  assert.equal(game.stamina.value, 100);
+  jumpSteps(game, 1);
+  assert.equal(game.status.textContent, "541 / 572");
+  game.elements.get("stairs-jump-540").click();
+  assert.equal(game.status.textContent, "540 / 572");
+  assert.equal(game.stamina.value, 100);
+});
 
 test("taps during a stair jump are discarded instead of queued", () => {
   const game = reachStairs();
