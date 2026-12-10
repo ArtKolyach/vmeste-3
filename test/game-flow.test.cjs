@@ -491,6 +491,24 @@ test("swipes change lanes without jumping, and pickups restore up to 25 stamina"
   assert.equal(game.stamina.value, 45);
 });
 
+test("moving sideways collects juice on the current step only once", () => {
+  const game = reachStairs();
+  swipe(game, -1);
+  jumpSteps(game, 20);
+  assert.equal(game.stamina.value, 80);
+  swipe(game, 1);
+  assert.equal(game.stamina.value, 100);
+  assert.equal(game.status.textContent, "20 / 572");
+  jumpSteps(game, 3);
+  swipe(game, -1);
+  jumpSteps(game, 37);
+  swipe(game, 1);
+  assert.equal(game.stamina.value, 85);
+  swipe(game, -1);
+  swipe(game, 1);
+  assert.equal(game.stamina.value, 85);
+});
+
 test("running out of stamina prevents more jumps and allows restarting", () => {
   const game = reachStairs();
   swipe(game, -1);

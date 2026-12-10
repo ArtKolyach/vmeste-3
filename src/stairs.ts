@@ -24,9 +24,23 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   }
 
   const stepHeight = 27;
-  const playerSize = 20;
+  const loadAsset = (name: string) => {
+    const image = new Image();
+    image.onload = () => draw(renderedProgress);
+    image.src = `assets/stairs/${name}.png`;
+    return image;
+  };
+  const straight = loadAsset("cascade-straight");
+  const centerBlock = loadAsset("cascade-center-block");
+  const flowerbed = loadAsset("flowerbed");
+  const couple = loadAsset("couple-climbing");
+  const juice = loadAsset("pomegranate-juice");
+  const ready = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
   const maxStamina = 100;
   const pickupInterval = 20;
+  const collectedPickups = new Set<number>();
+  const pickupLanes = new Map<number, number>();
+  let hoverTime = 0;
   let stamina = maxStamina;
   let lane = 1;
   let landed = 0;
@@ -42,16 +56,28 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
 
   const pickupLane = (step: number) => {
     if (step <= 0 || step >= stairCount || step % pickupInterval !== 0) return undefined;
-    return isStairLaneBlocked(step, 1) ? 2 : 1;
+    if (!pickupLanes.has(step)) {
+      const freeLanes = [1, 2, 0].filter(candidate => !isStairLaneBlocked(step, candidate));
+      pickupLanes.set(step, freeLanes[Math.floor(Math.random() * freeLanes.length)]!);
+    }
+    return pickupLanes.get(step);
   };
 
   const draw = (progress: number) => {
     renderedProgress = progress;
     const { width, height } = canvas;
     const laneWidth = width / 3;
+    // Stair tread edges in the rendered source crop (x=90, width=334).
+    // Center the side routes between the planted border and central block.
+    const laneX = (route: number) => {
+      if (route === 0) return (width * (136 - 90) / 334 + laneWidth) / 2;
+      if (route === 2) return (2 * laneWidth + width * (374 - 90) / 334) / 2;
+      return width / 2;
+    };
     const playerStepY = height * 0.62;
     const cameraY = playerStepY + (landed + progress) * stepHeight;
-    drawing.fillStyle = "#edf3f9";
+    drawing.imageSmoothingEnabled = false;
+    drawing.fillStyle = "#d6c4a5";
     drawing.fillRect(0, 0, width, height);
 
     const firstStep = Math.max(0, Math.floor((cameraY - height) / stepHeight));
@@ -65,9 +91,26 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       drawing.fillRect(laneWidth - 1, y, 2, stepHeight);
       drawing.fillRect(2 * laneWidth - 1, y, 2, stepHeight);
 
-      const itemLane = step > landed ? pickupLane(step) : undefined;
+      if (ready(straight)) {
+        // One tread per logical step; omit the atlas margins and top wall.
+        drawing.drawImage(straight, 90, 92, 334, 14, 0, Math.round(y), width, stepHeight);
+      }
+      const itemLane = collectedPickups.has(step) ? undefined : pickupLane(step);
       if (itemLane !== undefined) {
-        const x = (itemLane + 0.5) * laneWidth;
+        const x = laneX(itemLane);
+        if (ready(juice)) {
+          // A small stepped circle keeps the shadow crisp at pixel scale.
+          drawing.fillStyle = "rgba(55, 35, 28, 0.48)";
+          const shadowY = Math.round(y + 24);
+          const shadowX = Math.round(x);
+          drawing.fillRect(shadowX - 5, shadowY - 7, 10, 2);
+          drawing.fillRect(shadowX - 8, shadowY - 5, 16, 3);
+          drawing.fillRect(shadowX - 9, shadowY - 2, 18, 4);
+          drawing.fillRect(shadowX - 8, shadowY + 2, 16, 3);
+          drawing.fillRect(shadowX - 5, shadowY + 5, 10, 2);
+          drawing.drawImage(juice, 130, 60, 250, 390, Math.round(x - 10), Math.round(y - 11 + 3 * Math.sin(hoverTime / 350 + step)), 20, 31);
+          continue;
+        }
         drawing.fillStyle = "#ffdb66";
         drawing.fillRect(x - 8, y + 4, 16, 16);
         drawing.fillStyle = "#544015";
@@ -75,26 +118,45 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         drawing.fillRect(x - 1, y + 7, 2, 10);
       }
     }
-    drawing.fillStyle = "#151515";
     for (const { first, last, lanes } of stairObstacles) {
       if (last < firstStep || first > lastStep) continue;
       for (const blockedLane of lanes) {
-        drawing.fillRect(
-          blockedLane * laneWidth,
-          cameraY - last * stepHeight,
-          laneWidth,
-          (last - first + 1) * stepHeight,
-        );
+        const x = blockedLane * laneWidth;
+        const top = cameraY - last * stepHeight;
+        const blockHeight = (last - first + 1) * stepHeight;
+        drawing.fillStyle = blockedLane === 1 ? "#bdab8c" : "#3b5725";
+        drawing.fillRect(x, top, laneWidth, blockHeight);
+        const image = blockedLane === 1 ? centerBlock : flowerbed;
+        if (ready(image)) {
+          // Repeat bounded architectural modules, rather than stretching one
+          // small sprite across thirty steps. Art stays inside collision lanes.
+          const moduleHeight = blockedLane === 1 ? laneWidth * 2 : laneWidth * 0.62;
+          for (let offset = 0; offset < blockHeight; offset += moduleHeight) {
+            const h = Math.min(moduleHeight, blockHeight - offset);
+            if (top + offset > height || top + offset + h < 0) continue;
+            const sx = blockedLane === 1 ? 150 : 80;
+            const sy = blockedLane === 1 ? 46 : 158;
+            const sw = blockedLane === 1 ? 212 : 352;
+            const sh = blockedLane === 1 ? 430 : 216;
+            drawing.drawImage(image, sx, sy, sw, sh * h / moduleHeight,
+              Math.round(x), Math.round(top + offset), Math.ceil(laneWidth), Math.ceil(h));
+          }
+        }
       }
     }
     const jumpHeight = 36 * Math.sin(Math.PI * progress);
-    drawing.fillStyle = "#6544a5";
-    drawing.fillRect(
-      (lane + 0.5) * laneWidth - playerSize / 2,
-      playerStepY + stepHeight * 0.75 - playerSize - jumpHeight,
-      playerSize,
-      playerSize,
-    );
+    const pairWidth = Math.min(58, laneWidth * 0.8);
+    const pairHeight = pairWidth * 450 / 290;
+    const laneCenter = laneX(lane);
+    const pairX = laneCenter - pairWidth / 2;
+    const pairY = playerStepY + stepHeight * 1.75 - pairHeight - jumpHeight;
+    if (ready(couple)) {
+      drawing.drawImage(couple, 110, 24, 290, 450,
+        Math.round(pairX), Math.round(pairY), Math.round(pairWidth), Math.round(pairHeight));
+    } else {
+      drawing.fillStyle = "#6544a5";
+      drawing.fillRect(pairX, pairY, pairWidth / 2, pairHeight);
+    }
   };
 
   const resize = () => {
@@ -117,10 +179,23 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     status.textContent = `${landed} / ${stairCount} · Дорожка перекрыта`;
   };
 
+  const collectPickup = () => {
+    if (collectedPickups.has(landed) || pickupLane(landed) !== lane) return;
+    collectedPickups.add(landed);
+    stamina = Math.min(maxStamina, stamina + 25);
+  };
+
   const frame = (timestamp: number) => {
     pendingFrame = undefined;
-    jumpTime += Math.min(timestamp - (lastFrame ?? timestamp), 50);
+    const elapsed = Math.min(timestamp - (lastFrame ?? timestamp), 50);
+    hoverTime += elapsed;
     lastFrame = timestamp;
+    if (!jumping) {
+      draw(0);
+      pendingFrame = requestAnimationFrame(frame);
+      return;
+    }
+    jumpTime += elapsed;
     const duration = 125;
     if (jumpTime < duration) {
       draw(jumpTime / duration);
@@ -131,7 +206,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     landed++;
     jumping = false;
     stamina--;
-    if (pickupLane(landed) === lane) stamina = Math.min(maxStamina, stamina + 25);
+    collectPickup();
     showProgress();
     draw(0);
     jumpTime = 0;
@@ -142,6 +217,8 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       finish = undefined;
       if (!won) status.textContent += " · Выносливость закончилась";
       onFinish?.(won);
+    } else {
+      pendingFrame = requestAnimationFrame(frame);
     }
   };
 
@@ -152,7 +229,8 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       return;
     }
     jumping = true;
-    pendingFrame = requestAnimationFrame(frame);
+    lastFrame = undefined;
+    if (pendingFrame === undefined) pendingFrame = requestAnimationFrame(frame);
   };
 
   canvas.addEventListener("pointerdown", (event) => {
@@ -176,6 +254,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         return;
       }
       lane = nextLane;
+      if (!jumping) collectPickup();
       showProgress();
       if (!jumping) draw(0);
     }
@@ -199,6 +278,10 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
 
   return {
     start(onFinish: (won: boolean) => void) {
+      if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
+      pickupLanes.clear();
+      hoverTime = 0;
+      collectedPickups.clear();
       stamina = maxStamina;
       lane = 1;
       pointerStart = undefined;
@@ -213,6 +296,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       showProgress();
       resize();
       draw(0);
+      pendingFrame = requestAnimationFrame(frame);
     },
     setPaused(next: boolean) {
       if (!finish || paused === next) return;
@@ -223,7 +307,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         lastFrame = undefined;
         pointerStart = undefined;
         suppressClick = true;
-      } else if (jumping) {
+      } else {
         pendingFrame = requestAnimationFrame(frame);
       }
     },
