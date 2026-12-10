@@ -27,7 +27,11 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
       if (image.src.endsWith("/tumbling-dogs.png")) projectileDraws.push({ x: imageOriginX, y: imageOriginY + y, width });
       if (image.src.includes("girl/ski/")) playerX = imageOriginX;
       const character = image.src.match(/characters\/(boy|girl)\/default\/pong-(idle|hit)-overhead/);
-      if (character) characterPoses.set(character[1], character[2]);
+      if (character) {
+        characterPoses.set(character[1], character[2]);
+        if (character[1] === "boy") topPaddleX = imageOriginX;
+        else bottomPaddleX = imageOriginX;
+      }
       if (image.src.endsWith("/padel-ball.png")) pongBallY = y + width / 2;
     },
     fillRect(x, y, width) {
@@ -370,6 +374,27 @@ test("Pong shows both scores for one second and resumes after another half secon
   for (let i = 0; i < 4; i++) game.tick();
   assert.notEqual(game.pongBallY(), stoppedY);
   assert.notEqual(game.pongBallY(), 320);
+});
+
+test("Pong retains held fingers and accepts replacement touches between rounds", () => {
+  const game = launch();
+  selectStage(game, 1);
+  game.button.click();
+  game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 80, clientY: 100 });
+  game.pong.pointerdown({ pointerId: 2, button: 0, clientX: 80, clientY: 500 });
+  for (let i = 0; i < 500 && !game.status.textContent; i++) game.tick();
+  assert.ok(game.status.textContent);
+  game.pong.pointermove({ pointerId: 1, clientX: 110, clientY: 100 });
+  game.pong.pointermove({ pointerId: 2, clientX: 220, clientY: 500 });
+  game.tick();
+  assert.deepEqual(game.paddlePositions(), [110, 220]);
+  game.pong.pointerup({ pointerId: 2 });
+  game.pong.pointerdown({ pointerId: 3, button: 0, clientX: 240, clientY: 500 });
+  for (let i = 0; i < 100; i++) game.tick();
+  game.pong.pointermove({ pointerId: 1, clientX: 130, clientY: 100 });
+  game.pong.pointermove({ pointerId: 3, clientX: 260, clientY: 500 });
+  game.tick();
+  assert.deepEqual(game.paddlePositions(), [130, 260]);
 });
 
 test("a paddle returns the ball without awarding a point", () => {

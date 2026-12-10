@@ -116,10 +116,6 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
             -spriteWidth / 2, spriteOffsetY, spriteWidth, spriteHeight);
         }
         drawing.restore();
-        // Show the full arcade hit zone, which is wider than the held racket.
-        drawing.fillStyle = paddleColors[player];
-        drawing.fillRect(paddles[player] - paddleWidth / 2,
-          player === 0 ? y + paddleHeight - 2 : y, paddleWidth, 2);
       } else {
         drawing.fillStyle = paddleColors[player];
         drawing.fillRect(paddles[player] - paddleWidth / 2, y, paddleWidth, paddleHeight);
@@ -166,8 +162,11 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     waitingForServe = true;
     nextServe = 1 - player;
     matchWon = scores[player] === pongWinningScore;
-    fingers.clear();
-    keys.clear();
+    // Keep held pointers bound to their players across the score pause.
+    if (matchWon) {
+      fingers.clear();
+      keys.clear();
+    }
   };
 
   const updateBall = (seconds: number) => {
@@ -250,7 +249,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
 
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (!finish || paused || waitingForServe || event.button !== 0) return;
+    if (!finish || paused || matchWon || event.button !== 0) return;
     const bounds = canvas.getBoundingClientRect();
     const player = event.clientY - bounds.top < bounds.height / 2 ? 0 : 1;
     if ([...fingers.values()].includes(player)) return;
@@ -260,6 +259,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   });
 
   canvas.addEventListener("pointermove", (event) => {
+    if (!finish || paused || matchWon) return;
     const player = fingers.get(event.pointerId);
     if (player !== undefined) moveFinger(event, player);
   });

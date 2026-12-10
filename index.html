@@ -403,6 +403,14 @@
         object-fit: fill;
       }
       #game-area:has(.start-action) .game-frame { cursor: pointer; }
+      #game-area, #game-area * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      #game-frame {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
     </style>
     <script src="./dist/ski.js" defer></script>
     <script src="./dist/stairs.js" defer></script>
