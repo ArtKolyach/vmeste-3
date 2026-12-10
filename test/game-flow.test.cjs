@@ -9,25 +9,29 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   let time = 0;
   let playerX = 180;
   let stairWidth = 0;
+  const projectileDraws = [];
   let topPaddleX = 180;
   let bottomPaddleX = 180;
   let pongBallY = 320;
   const characterPoses = new Map();
   let resizeStairs;
   let imageOriginX = 0;
+  let imageOriginY = 0;
   const context = {
     save() {},
     restore() {},
-    translate(x) { imageOriginX = x; },
+    translate(x, y) { imageOriginX = x; imageOriginY = y; },
     rotate() {},
     scale() {},
     drawImage(image, x, y, width) {
+      if (image.src.endsWith("/tumbling-dogs.png")) projectileDraws.push({ x: imageOriginX, y: imageOriginY + y, width });
       if (image.src.includes("girl/ski/")) playerX = imageOriginX;
       const character = image.src.match(/characters\/(boy|girl)\/default\/pong-(idle|hit)-overhead/);
       if (character) characterPoses.set(character[1], character[2]);
       if (image.src.endsWith("/padel-ball.png")) pongBallY = y + width / 2;
     },
     fillRect(x, y, width) {
+      if (this.fillStyle === "#543e36") projectileDraws.push({ x, y, width });
       if (this.fillStyle === "#2647a5") playerX = x + width / 2;
       if (this.fillStyle === "#8395aa") stairWidth = width;
       if (this.fillStyle === "#713e77") topPaddleX = x + width / 2;
@@ -115,6 +119,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
     slope: elements.get("ski-slope"),
     stairs: elements.get("stairs"),
     stamina: elements.get("stamina"),
+    projectileDraws,
     status: elements.get("ski-status"),
     pong: elements.get("pong"),
     paddlePositions: () => [topPaddleX, bottomPaddleX],
@@ -484,9 +489,12 @@ test("swipes change lanes without jumping, and pickups restore up to 25 stamina"
   assert.equal(game.status.textContent, "23 / 572");
   jumpSteps(game, 17);
   assert.equal(game.stamina.value, 80);
-  jumpSteps(game, 54);
-  assert.equal(game.stamina.value, 26);
+  jumpSteps(game, 19);
   swipe(game, 1);
+  swipe(game, 1); // Avoid the deterministic projectile on the left lane.
+  jumpSteps(game, 35);
+  assert.equal(game.stamina.value, 26);
+  swipe(game, -1);
   jumpSteps(game, 6);
   assert.equal(game.stamina.value, 45);
 });
@@ -507,6 +515,33 @@ test("moving sideways collects juice on the current step only once", () => {
   swipe(game, -1);
   swipe(game, 1);
   assert.equal(game.stamina.value, 85);
+});
+
+test("projectiles wait for entry and deal 25 stamina on a wide section", () => {
+  const game = reachStairs();
+  swipe(game, -1);
+  for (let i = 0; i < 400; i++) game.tick();
+  assert.equal(game.stamina.value, 100);
+  jumpSteps(game, 1);
+  for (let i = 0; i < 250; i++) game.tick();
+  assert.equal(game.projectileDraws.length, 0); // No spawn during the first four seconds.
+  for (let i = 0; i < 280; i++) game.tick();
+  assert.ok(game.projectileDraws.length > 0);
+  assert.ok(game.projectileDraws[0].y < -14, "first projectile is entirely above the screen");
+  assert.equal(game.stamina.value, 74);
+  for (let i = 0; i < 10; i++) game.tick();
+  assert.equal(game.stamina.value, 74); // The same rock cannot hit twice.
+});
+
+test("projectiles stay disabled near a narrowing and inside blocked sections", () => {
+  const game = reachStairs();
+  swipe(game, -1);
+  jumpSteps(game, 12);
+  for (let i = 0; i < 600; i++) game.tick();
+  assert.equal(game.stamina.value, 88);
+  jumpSteps(game, 12);
+  for (let i = 0; i < 600; i++) game.tick();
+  assert.equal(game.stamina.value, 76);
 });
 
 test("running out of stamina prevents more jumps and allows restarting", () => {
