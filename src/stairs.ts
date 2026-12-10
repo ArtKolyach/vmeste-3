@@ -44,6 +44,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   const pickupLanes = new Map<number, number>();
   let hoverTime = 0;
   let projectileClock = 0;
+  let hitFlashRemaining = 0;
   let projectiles: { lane: number; step: number }[] = [];
   const projectileSpawnPadding = 48;
   const projectileMargin = 12;
@@ -281,6 +282,10 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     const laneCenter = laneX(lane);
     const pairX = laneCenter - pairWidth / 2;
     const pairY = playerStepY + stepHeight * 1.75 - pairHeight - jumpHeight;
+    drawing.save();
+    if (hitFlashRemaining > 0 && Math.floor(hitFlashRemaining / 90) % 2 === 0) {
+      drawing.globalAlpha = 0.3;
+    }
     if (ready(couple)) {
       drawing.drawImage(couple, 110, 24, 290, 450,
         Math.round(pairX), Math.round(pairY), Math.round(pairWidth), Math.round(pairHeight));
@@ -288,6 +293,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       drawing.fillStyle = "#6544a5";
       drawing.fillRect(pairX, pairY, pairWidth / 2, pairHeight);
     }
+    drawing.restore();
   };
 
   const resize = () => {
@@ -339,6 +345,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       if (projectile.lane === lane && previous >= playerStep - 1 &&
           projectile.step <= playerStep + 0.5) {
         stamina = Math.max(0, stamina - maxStamina * 0.25);
+        hitFlashRemaining = 720;
         showProgress();
         return false;
       }
@@ -350,6 +357,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
     pendingFrame = undefined;
     const elapsed = Math.min(timestamp - (lastFrame ?? timestamp), 50);
     hoverTime += elapsed;
+    hitFlashRemaining = Math.max(0, hitFlashRemaining - elapsed);
     lastFrame = timestamp;
     updateProjectiles(elapsed);
     if (stamina === 0) {
@@ -452,6 +460,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
       pickupLanes.clear();
       hoverTime = 0;
+      hitFlashRemaining = 0;
       projectileClock = 0;
       projectiles = [];
       collectedPickups.clear();
