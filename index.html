@@ -411,10 +411,17 @@
         user-select: none;
         -webkit-touch-callout: none;
       }
+      #game-area #home {
+        object-fit: contain;
+        touch-action: none;
+        border: 0;
+        background: #252235;
+      }
     </style>
     <script src="./dist/ski.js" defer></script>
     <script src="./dist/stairs.js" defer></script>
     <script src="./dist/pong.js" defer></script>
+    <script src="./dist/home.js" defer></script>
     <script src="./dist/index.js" defer></script>
   </head>
   <body>
@@ -436,6 +443,8 @@
             aria-label="Лестница. Касание поднимает на ступень, свайп меняет линию" hidden></canvas>
           <canvas id="pong" width="360" height="640" tabindex="0"
             aria-label="Понг на двоих. Верхняя ракетка A и D, нижняя — стрелки" hidden></canvas>
+          <canvas id="home" width="360" height="640" tabindex="0"
+            aria-label="Перестановка. Перетащи мебель из комнаты и магазина на подходящие контуры" hidden></canvas>
           <p id="pong-score-top" aria-hidden="true"></p>
           <div class="game-footer">
             <p id="ski-status"></p>

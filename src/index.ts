@@ -1,5 +1,10 @@
 const miniGames = [
   {
+    kind: "home",
+    title: "Перестановка",
+    action: "Начать перестановку",
+  },
+  {
     kind: "pong",
     title: "Понг",
     action: "Начать матч",
@@ -41,6 +46,7 @@ function mountGame() {
   const slope = document.getElementById("ski-slope") as HTMLCanvasElement | null;
   const stairs = document.getElementById("stairs") as HTMLCanvasElement | null;
   const pong = document.getElementById("pong") as HTMLCanvasElement | null;
+  const home = document.getElementById("home") as HTMLCanvasElement | null;
   const orientationPause = document.getElementById("orientation-pause");
   const stairsHud = document.getElementById("stairs-hud");
   const stamina = document.getElementById("stamina") as HTMLProgressElement | null;
@@ -54,7 +60,7 @@ function mountGame() {
   const devHeading = document.getElementById("dev-heading");
   const devActions = document.getElementById("dev-actions");
   if (!title || !button || !retry || !skip || !previous || !stageSelect ||
-      !slope || !stairs || !pong || !orientationPause || !stairsHud || !stamina || !status ||
+      !slope || !stairs || !pong || !home || !orientationPause || !stairsHud || !stamina || !status ||
       !gameArea || !gameFrame || !gameMenu || !gameTitle || !enterPlay || !exitPlay || !devHeading || !devActions) {
     throw new Error("Game screen is missing required elements");
   }
@@ -68,6 +74,7 @@ function mountGame() {
   const skiGame = createSkiGame(slope, status);
   const stairGame = createStairGame(stairs, status, stamina);
   const pongGame = createPongGame(pong, status);
+  const homeGame = createHomeGame(home, status);
   const mobile = matchMedia("(pointer: coarse)");
   const landscape = matchMedia("(pointer: coarse) and (orientation: landscape)");
   const orientation = screen.orientation as (ScreenOrientation & { lock?: (mode: "portrait") => Promise<void> }) | undefined;
@@ -91,6 +98,7 @@ function mountGame() {
     skiGame.setPaused(paused || awaitingStart);
     stairGame.setPaused(paused || awaitingStart);
     pongGame.setPaused(paused || awaitingStart);
+    homeGame.setPaused(paused || awaitingStart);
     if (paused && !wasPaused) orientationPause.focus();
     if (!paused && wasPaused) focusGame();
   };
@@ -138,6 +146,7 @@ function mountGame() {
     else if (kind === "ski") slope.focus();
     else if (kind === "stairs") stairs.focus();
     else if (kind === "pong") pong.focus();
+    else if (kind === "home") home.focus();
   };
 
   const setPlayMode = (enabled: boolean) => {
@@ -217,6 +226,8 @@ function mountGame() {
         pongCompleted = true;
         finishAttempt(true);
       });
+    } else if (kind === "home") {
+      homeGame.start(() => finishAttempt(true));
     }
     if (preview) {
       setAction("START");
@@ -251,11 +262,13 @@ function mountGame() {
     skiGame.stop();
     stairGame.stop();
     pongGame.stop();
+    homeGame.stop();
     skiCompleted = false;
     pongCompleted = false;
     slope.hidden = true;
     stairs.hidden = true;
     pong.hidden = true;
+    home.hidden = true;
     status.textContent = "";
     awaitingStart = false;
     button.classList.toggle("start-action", false);

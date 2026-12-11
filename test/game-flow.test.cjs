@@ -23,6 +23,13 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
     translate(x, y) { imageOriginX = x; imageOriginY = y; },
     rotate() {},
     scale() {},
+    strokeRect() {},
+    setLineDash() {},
+    fillText() {},
+    beginPath() {},
+    arc() {},
+    fill() {},
+    stroke() {},
     drawImage(image, x, y, width) {
       if (image.src.endsWith("/tumbling-dogs.png")) projectileDraws.push({ x: imageOriginX, y: imageOriginY + y, width });
       if (image.src.includes("girl/ski/")) playerX = imageOriginX;
@@ -46,7 +53,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   const elements = new Map(
     ["pong-score-top", "stairs-jump-540", "screen-title", "screen-description", "screen-skip", "ski-slope", "stairs", "ski-status", "stairs-hud", "stamina",
       "game-area", "game-menu", "game-title", "game-action", "enter-play-mode", "exit-play-mode", "dev-heading", "dev-actions",
-      "screen-prev", "stage-select", "pong", "orientation-pause", "game-frame", "game-retry"]
+      "screen-prev", "stage-select", "pong", "home", "orientation-pause", "game-frame", "game-retry"]
       .map((id) => [id, {
         textContent: "",
         style: {},
@@ -112,7 +119,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
       frames.delete(id);
     },
   };
-  for (const file of ["ski", "stairs", "pong", "index"]) {
+  for (const file of ["ski", "stairs", "pong", "home", "index"]) {
     runInNewContext(readFileSync(`dist/${file}.js`, "utf8"), sandbox);
   }
   return {
@@ -174,7 +181,7 @@ test("the introduction requests portrait lock in fullscreen and releases it on e
 test("Pong pauses in landscape if the browser rejects portrait lock and resumes the same rally", async () => {
   const game = launch(() => 0, true, { async lock() { throw new Error("Unsupported"); } });
   const message = game.elements.get("orientation-pause");
-  selectStage(game, 1);
+  selectStage(game, 2);
   await game.elements.get("enter-play-mode").click();
   game.button.click();
   for (let i = 0; i < 60; i++) game.tick();
@@ -199,7 +206,7 @@ test("landscape pauses skiing and an in-flight stair jump until portrait returns
   assert.equal(game.elements.get("game-frame").inert, true);
   game.rotate(false);
   assert.equal(message.hidden, true);
-  selectStage(game, 2);
+  selectStage(game, 3);
   game.button.click();
   game.tick();
   const skiX = game.tick();
@@ -211,7 +218,7 @@ test("landscape pauses skiing and an in-flight stair jump until portrait returns
   game.tick();
   for (let i = 0; i < 125; i++) game.tick();
   assert.ok(game.tick() > skiX);
-  selectStage(game, 3);
+  selectStage(game, 4);
   game.button.click();
   game.stairs.click();
   for (let i = 0; i < 4; i++) game.tick();
@@ -231,9 +238,9 @@ test("development navigation lists every mini-game and can move back from an act
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Понг", "Горнолыжный спуск", "Подъём по лестнице",
+    "Перестановка", "Понг", "Горнолыжный спуск", "Подъём по лестнице",
   ]);
-  selectStage(game, 3);
+  selectStage(game, 4);
   assert.equal(game.title.textContent, "Подъём по лестнице");
   game.stairs.click();
   game.tick();
@@ -242,21 +249,21 @@ test("development navigation lists every mini-game and can move back from an act
   assert.equal(game.title.textContent, "Горнолыжный спуск");
   assert.equal(game.button.textContent, "START");
   assert.equal(game.slope.hidden, false);
-  assert.equal(select.value, "2");
+  assert.equal(select.value, "3");
   previous.click();
   assert.equal(game.title.textContent, "Понг");
-  assert.equal(select.value, "1");
-  selectStage(game, 3);
+  assert.equal(select.value, "2");
+  selectStage(game, 4);
   game.skip.click();
   previous.click();
   assert.equal(game.status.textContent, "0 / 572");
-  assert.equal(select.value, "3");
+  assert.equal(select.value, "4");
 });
 
 test("fullscreen hides development controls and exit preserves the active stage", async () => {
   const game = launch(() => 0, true);
   const get = (id) => game.elements.get(id);
-  selectStage(game, 3);
+  selectStage(game, 4);
   game.button.click();
   await get("enter-play-mode").click();
   assert.equal(get("dev-heading").hidden, true);
@@ -273,14 +280,9 @@ test("fullscreen hides development controls and exit preserves the active stage"
 test("fullscreen fallback keeps start and retry inside the game area", async () => {
   const game = launch();
   const get = (id) => game.elements.get(id);
+  selectStage(game, 3);
   await get("enter-play-mode").click();
   assert.equal(get("dev-actions").hidden, true);
-  assert.equal(get("game-action").textContent, "Начать");
-  get("game-action").click();
-  assert.equal(get("game-action").textContent, "START");
-  get("game-action").click();
-  for (let i = 0; i < 4000; i++) game.tick();
-  get("game-action").click();
   assert.equal(get("game-action").textContent, "START");
   get("game-action").click();
   assert.equal(get("game-menu").hidden, true);
@@ -292,7 +294,7 @@ test("fullscreen fallback keeps start and retry inside the game area", async () 
 });
 test("leaving the slope falls and offers a fresh attempt", () => {
   const game = launch();
-  selectStage(game, 2);
+  selectStage(game, 3);
   game.button.click();
   for (let i = 0; i < 240; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
@@ -307,6 +309,9 @@ test("skipping active stages cancels animations and reaches the final screen", (
   assert.equal(game.skip.hidden, true);
   game.button.click();
   assert.equal(game.skip.hidden, false);
+  assert.equal(game.title.textContent, "Перестановка");
+  game.skip.click();
+  assert.equal(game.title.textContent, "Понг");
   game.button.click();
   game.tick();
   game.skip.click();
@@ -331,7 +336,7 @@ test("skipping active stages cancels animations and reaches the final screen", (
 
 test("two fingers move separate paddles and reaching five points unlocks skiing", () => {
   const game = launch();
-  game.button.click();
+  selectStage(game, 2);
   game.button.click();
   game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 80, clientY: 100 });
   game.pong.pointerdown({ pointerId: 2, button: 0, clientX: 275, clientY: 500 });
@@ -342,20 +347,20 @@ test("two fingers move separate paddles and reaching five points unlocks skiing"
   game.pong.pointerup({ pointerId: 2 });
   for (let i = 0; i < 4000; i++) game.tick();
   assert.equal(game.status.textContent, "");
-  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
   assert.equal(game.retry.hidden, false);
   game.retry.click();
   assert.equal(game.status.textContent, "");
   assert.equal(game.button.hidden, true);
   for (let i = 0; i < 4000; i++) game.tick();
-  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
   game.button.click();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
 });
 
 test("Pong shows both scores for one second and resumes after another half second", () => {
   const game = launch();
-  selectStage(game, 1);
+  selectStage(game, 2);
   game.button.click();
   assert.equal(game.status.textContent, "");
   for (let i = 0; i < 500 && !game.status.textContent; i++) game.tick();
@@ -378,7 +383,7 @@ test("Pong shows both scores for one second and resumes after another half secon
 
 test("Pong retains held fingers and accepts replacement touches between rounds", () => {
   const game = launch();
-  selectStage(game, 1);
+  selectStage(game, 2);
   game.button.click();
   game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 80, clientY: 100 });
   game.pong.pointerdown({ pointerId: 2, button: 0, clientX: 80, clientY: 500 });
@@ -399,7 +404,7 @@ test("Pong retains held fingers and accepts replacement touches between rounds",
 
 test("a paddle returns the ball without awarding a point", () => {
   const game = launch();
-  selectStage(game, 1);
+  selectStage(game, 2);
   game.button.click();
   game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 310, clientY: 500 });
   // Sample before contact with the paddle, now 18px closer to the center.
@@ -413,7 +418,7 @@ test("a paddle returns the ball without awarding a point", () => {
 
 test("Pong briefly shows a strike only for the player returning the ball", () => {
   const game = launch();
-  selectStage(game, 1);
+  selectStage(game, 2);
   game.button.click();
   game.pong.pointerdown({ pointerId: 1, button: 0, clientX: 310, clientY: 500 });
   assert.equal(game.characterPose("girl"), "idle");
@@ -430,7 +435,7 @@ test("Pong briefly shows a strike only for the player returning the ball", () =>
 
 test("a faster skier hitting the player ends the run", () => {
   const game = launch(() => 0.5);
-  selectStage(game, 2);
+  selectStage(game, 3);
   game.button.click();
   let movingRight = true;
   for (let i = 0; i < 380; i++) {
@@ -445,7 +450,7 @@ test("a faster skier hitting the player ends the run", () => {
 
 function finishSki() {
   const game = launch();
-  selectStage(game, 2);
+  selectStage(game, 3);
   game.button.click();
   let movingRight = true;
   for (let i = 0; i < 2200; i++) {
@@ -456,7 +461,7 @@ function finishSki() {
     }
   }
   assert.equal(game.button.textContent, "→");
-  assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 4");
   return game;
 }
 
@@ -520,7 +525,7 @@ function jumpSteps(game, steps) {
 
 test("every game shows a frozen start scene until START is pressed", () => {
   const game = launch();
-  for (const [stage, canvas] of [[1, game.pong], [2, game.slope], [3, game.stairs]]) {
+  for (const [stage, canvas] of [[1, game.elements.get("home")], [2, game.pong], [3, game.slope], [4, game.stairs]]) {
     selectStage(game, stage);
     assert.equal(canvas.hidden, false);
     assert.equal(game.button.textContent, "START");
@@ -535,7 +540,7 @@ test("every game shows a frozen start scene until START is pressed", () => {
 
 test("a click anywhere in the game frame starts without jumping", () => {
   const game = launch();
-  selectStage(game, 3);
+  selectStage(game, 4);
   let stopped = false;
   game.elements.get("game-frame").click({
     target: game.stairs,
@@ -668,7 +673,7 @@ test("central blocks and paired side gates stop movement into a blocked lane", (
   assert.equal(game.status.textContent, "138 / 572");
 });
 
-test("572 taps produce 572 jumps and unlock the final on landing", () => {
+test("572 taps produce 572 jumps and unlock the finale on landing", () => {
   const game = reachStairs();
   let current = 0;
   for (const [start, end] of [[24, 58], [161, 194], [292, 325], [434, 467]]) {
@@ -694,5 +699,50 @@ test("572 taps produce 572 jumps and unlock the final on landing", () => {
   game.button.click();
   game.button.click();
   assert.equal(game.button.textContent, "START");
-  assert.equal(game.pong.hidden, false);
+  assert.equal(game.elements.get("home").hidden, false);
+});
+
+test("rearranging the room and dragging all four shop items unlocks Pong", () => {
+  const game = launch();
+  game.button.click();
+  assert.equal(game.title.textContent, "Перестановка");
+  const home = game.elements.get("home");
+  home.getBoundingClientRect = () => ({ top: 10, left: 20, width: 270, height: 500 });
+  const pointer = (x, y) => ({ pointerId: 1, button: 0, clientX: 20 + x * 0.75, clientY: 20 + y * 0.75 });
+  const drag = (x, y, endX, endY) => {
+    home.pointerdown(pointer(x, y));
+    home.pointermove(pointer(endX, endY));
+    home.pointerup(pointer(endX, endY));
+  };
+  assert.equal(home.hidden, false);
+  drag(32, 164, 124, 69);
+  assert.match(game.status.textContent, /0 \/ 8/);
+  game.button.click();
+  home.pointerdown(pointer(32, 164));
+  home.pointermove(pointer(124, 69));
+  home.pointercancel(pointer(124, 69));
+  home.pointerup(pointer(124, 69));
+  drag(57, 575, 51, 125); // The old dresser blocks the desk.
+  assert.match(game.status.textContent, /0 \/ 8/);
+  drag(32, 164, 124, 69);
+  drag(295, 267, 198, 242);
+  drag(29, 259, 329, 245);
+  drag(257, 272, 254, 245);
+  drag(57, 575, 51, 125);
+  drag(139, 575, 103, 131);
+  drag(221, 575, 35, 246);
+  assert.match(game.status.textContent, /7 \/ 8/);
+  assert.equal(game.button.hidden, true);
+  drag(303, 575, 252, 328);
+  assert.equal(game.button["aria-label"], "Перейти к мини-игре 2");
+  game.button.click();
+  assert.equal(game.title.textContent, "Понг");
+  assert.equal(home.hidden, true);
+  selectStage(game, 1);
+  game.button.click();
+  drag(32, 164, 124, 69);
+  game.retry.click();
+  assert.match(game.status.textContent, /0 \/ 8/);
+  drag(32, 164, 124, 69);
+  assert.match(game.status.textContent, /1 \/ 8/);
 });
