@@ -46,10 +46,13 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   let hoverTime = 0;
   let projectileClock = 0;
   let hitFlashRemaining = 0;
-  let projectiles: { lane: number; step: number }[] = [];
+  let projectiles: { lane: number; step: number; hit: boolean }[] = [];
   const projectileSpawnPadding = 48;
   const projectileMargin = 12;
   const projectileInterval = 5000;
+  const projectileSize = 48;
+  const projectileBounce = 12;
+  const projectileTopExtent = Math.ceil(projectileSize / Math.SQRT2) + projectileBounce;
   let stamina = maxStamina;
   let lane = 1;
   let landed = 0;
@@ -265,7 +268,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       const bouncePosition = projectile.step / 2;
       const bouncePhase = bouncePosition - Math.floor(bouncePosition);
       const bounce = Math.sin(Math.PI * bouncePhase);
-      const bounceHeight = Math.round(12 * bounce);
+      const bounceHeight = Math.round(projectileBounce * bounce);
       const shadowWidth = Math.round(22 - 6 * bounce);
       const shadowX = Math.round(px - shadowWidth / 2);
       const shadowY = py + 13;
@@ -277,7 +280,8 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         drawing.save();
         drawing.translate(px, py - bounceHeight);
         drawing.rotate(hoverTime / 240);
-        drawing.drawImage(tumblingDogs, -24, -24, 48, 48);
+        drawing.drawImage(tumblingDogs, -projectileSize / 2, -projectileSize / 2,
+          projectileSize, projectileSize);
         drawing.restore();
       } else {
         drawing.fillStyle = "#543e36";
@@ -338,31 +342,31 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   const updateProjectiles = (elapsed: number) => {
     const open = landed > 0 && [0, 1, 2].every(route => !isStairLaneBlocked(landed, route));
     const nextBlock = stairObstacles.find(block => block.first > landed)?.first ?? stairCount;
+    const progress = jumping ? Math.min(1, jumpTime / 125) : 0;
+    const playerStep = landed + progress;
     if (!open || nextBlock - landed <= projectileMargin) {
       projectileClock = 0;
-      projectiles = [];
-      return;
+    } else {
+      projectileClock += elapsed;
+      if (projectileClock >= projectileInterval) {
+        projectileClock = 0;
+        const spawnStep = playerStep + (canvas.height * 0.62 + projectileSpawnPadding) / stepHeight;
+        projectiles.push({ lane: Math.floor(Math.random() * 3), step: spawnStep, hit: false });
+      }
     }
-    projectileClock += elapsed;
-    if (projectileClock >= projectileInterval) {
-      projectileClock = 0;
-      const progress = jumping ? Math.min(1, jumpTime / 125) : 0;
-      const spawnStep = landed + progress + (canvas.height * 0.62 + projectileSpawnPadding) / stepHeight;
-      projectiles.push({ lane: Math.floor(Math.random() * 3), step: spawnStep });
-    }
-    const playerStep = landed + (jumping ? Math.min(1, jumpTime / 125) : 0);
     projectiles = projectiles.filter(projectile => {
       const previous = projectile.step;
       projectile.step -= elapsed * 0.005;
-      // Swept collision also catches a player moving uphill through the rock.
-      if (projectile.lane === lane && previous >= playerStep - 1 &&
+      // Swept collision also catches a player moving uphill through the dog.
+      if (!projectile.hit && projectile.lane === lane && previous >= playerStep - 1 &&
           projectile.step <= playerStep + 0.5) {
+        projectile.hit = true;
         stamina = Math.max(0, stamina - maxStamina * 0.25);
         hitFlashRemaining = 720;
         showProgress();
-        return false;
       }
-      return projectile.step > playerStep - 12;
+      const groundY = canvas.height * 0.62 + (playerStep - projectile.step) * stepHeight;
+      return Math.round(groundY) - projectileTopExtent < canvas.height;
     });
   };
 

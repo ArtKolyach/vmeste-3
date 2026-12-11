@@ -632,8 +632,10 @@ test("projectiles wait for entry and deal 25 stamina on a wide section", () => {
   assert.ok(game.projectileDraws.length > 0);
   assert.ok(game.projectileDraws[0].y < -14, "first projectile is entirely above the screen");
   assert.equal(game.stamina.value, 74);
+  const drawsAfterHit = game.projectileDraws.length;
   for (let i = 0; i < 10; i++) game.tick();
   assert.equal(game.stamina.value, 74); // The same rock cannot hit twice.
+  assert.equal(game.projectileDraws.length, drawsAfterHit + 10);
 });
 
 test("projectiles stay disabled near a narrowing and inside blocked sections", () => {
@@ -645,6 +647,30 @@ test("projectiles stay disabled near a narrowing and inside blocked sections", (
   jumpSteps(game, 12);
   for (let i = 0; i < 600; i++) game.tick();
   assert.equal(game.stamina.value, 76);
+});
+
+test("a spawned dog rolls past the narrowing until it leaves the screen", () => {
+  const game = reachStairs();
+  swipe(game, 1);
+  jumpSteps(game, 11);
+  for (let i = 0; i < 265; i++) game.tick();
+  assert.ok(game.projectileDraws.at(-1).y > -40);
+
+  const drawsBeforeNarrowing = game.projectileDraws.length;
+  jumpSteps(game, 13);
+  assert.equal(game.status.textContent, "24 / 572");
+  game.tick();
+  assert.ok(game.projectileDraws.length > drawsBeforeNarrowing);
+  const drawsInsideNarrowing = game.projectileDraws.length;
+  game.tick();
+  assert.equal(game.projectileDraws.length, drawsInsideNarrowing + 1);
+  assert.ok(game.projectileDraws.at(-1).y < game.stairs.height);
+
+  for (let i = 0; i < 600; i++) game.tick();
+  assert.ok(game.projectileDraws.at(-1).y >= game.stairs.height - 1);
+  const drawsAfterExit = game.projectileDraws.length;
+  for (let i = 0; i < 350; i++) game.tick();
+  assert.equal(game.projectileDraws.length, drawsAfterExit);
 });
 
 test("running out of stamina prevents more jumps and allows restarting", () => {
