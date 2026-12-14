@@ -49,7 +49,10 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
   let projectiles: { lane: number; step: number; hit: boolean }[] = [];
   const projectileSpawnPadding = 48;
   const projectileMargin = 12;
-  const projectileInterval = 5000;
+  const projectileInterval = () => {
+    const section = stairObstacles.filter(block => block.lanes.length === 1 && block.last < landed).length;
+    return Math.max(1800, 5000 - section * 800);
+  };
   const projectileSize = 48;
   const projectileBounce = 12;
   const projectileTopExtent = Math.ceil(projectileSize / Math.SQRT2) + projectileBounce;
@@ -348,7 +351,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
       projectileClock = 0;
     } else {
       projectileClock += elapsed;
-      if (projectileClock >= projectileInterval) {
+      if (projectileClock >= projectileInterval()) {
         projectileClock = 0;
         const spawnStep = playerStep + (canvas.height * 0.62 + projectileSpawnPadding) / stepHeight;
         projectiles.push({ lane: Math.floor(Math.random() * 3), step: spawnStep, hit: false });
