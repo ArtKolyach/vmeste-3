@@ -74,6 +74,14 @@ function mountGame() {
   let pongCompleted = false;
   let playMode = false;
   let awaitingStart = false;
+  let userPaused = false;
+  let menuPage = true;
+  const landing = document.getElementById("landing-menu")!;
+  const episodes = document.getElementById("episode-list")!;
+  const pauseMenu = document.getElementById("pause-menu")!;
+  let completed: string[] = [];
+  try { completed = JSON.parse(localStorage.getItem("vmeste-completed") || "[]"); if (!Array.isArray(completed)) completed = []; } catch { completed = []; }
+
   const skiGame = createSkiGame(slope, status);
   const stairGame = createStairGame(stairs, status, stamina);
   const pongGame = createPongGame(pong, status);
@@ -96,14 +104,14 @@ function mountGame() {
     const paused = landscape.matches;
     const wasPaused = !orientationPause.hidden;
     orientationPause.hidden = !paused;
-    gameFrame.inert = paused;
+    gameFrame.inert = paused || userPaused;
     devHeading.inert = paused;
     devActions.inert = paused;
-    skiGame.setPaused(paused || awaitingStart);
-    stairGame.setPaused(paused || awaitingStart);
-    pongGame.setPaused(paused || awaitingStart);
-    homeGame.setPaused(paused || awaitingStart);
-    fridgeGame.setPaused(paused || awaitingStart);
+    skiGame.setPaused(paused || awaitingStart || userPaused || menuPage);
+    stairGame.setPaused(paused || awaitingStart || userPaused || menuPage);
+    pongGame.setPaused(paused || awaitingStart || userPaused || menuPage);
+    homeGame.setPaused(paused || awaitingStart || userPaused || menuPage);
+    fridgeGame.setPaused(paused || awaitingStart || userPaused || menuPage);
     if (paused && !wasPaused) orientationPause.focus();
     if (!paused && wasPaused) focusGame();
   };
@@ -142,7 +150,8 @@ function mountGame() {
 
   const syncGameMenu = () => {
     gameTitle.textContent = screens[currentScreen].title;
-    gameMenu.hidden = button.hidden;
+    gameMenu.hidden = menuPage || button.hidden;
+    exitPlay.hidden = menuPage;
     replay.hidden = button.hidden || retry.hidden || awaitingStart;
   };
 
@@ -181,22 +190,51 @@ function mountGame() {
     setPlayMode(true);
   });
 
-  exitPlay.addEventListener("click", async () => {
-    if (document.fullscreenElement === gameArea) {
-      await document.exitFullscreen();
-    } else {
-      setPlayMode(false);
+  const setPaused = (paused: boolean) => {
+    userPaused = paused;
+    pauseMenu.hidden = !paused;
+    syncOrientationPause();
+    if (paused) document.getElementById("resume-game")!.focus();
+    else focusGame();
+  };
+  exitPlay.addEventListener("click", () => setPaused(true));
+  document.getElementById("resume-game")!.addEventListener("click", () => setPaused(false));
+  document.getElementById("restart-game")!.addEventListener("click", () => { setPaused(false); startAttempt(); });
+  document.getElementById("menu-return")!.addEventListener("click", () => {
+    setPaused(false); menuPage = true; goToScreen(0); showMenu(false);
+  });
+  const pauseFullscreenButton = document.getElementById("collapse-screen")!;
+  pauseFullscreenButton.addEventListener("click", async () => {
+    if (document.fullscreenElement === gameArea) await document.exitFullscreen();
+    else enterPlay.click();
+  });
+  const fullscreenButton = document.getElementById("menu-fullscreen")!;
+  const syncFullscreenButton = () => {
+    const expanded = document.fullscreenElement === gameArea;
+    for (const control of [fullscreenButton, pauseFullscreenButton]) {
+      control.textContent = expanded ? "⊡" : "⛶";
+      control.setAttribute("aria-label", expanded ? "Свернуть экран" : "На весь экран");
+      control.setAttribute("title", expanded ? "Свернуть экран" : "На весь экран");
     }
+  };
+  fullscreenButton.addEventListener("click", async () => {
+    if (document.fullscreenElement === gameArea) await document.exitFullscreen();
+    else enterPlay.click();
   });
-
   document.addEventListener("fullscreenchange", () => {
-    setPlayMode(document.fullscreenElement === gameArea);
+    syncFullscreenButton();
+    void syncOrientationLock();
   });
+  syncFullscreenButton();
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && playMode && !document.fullscreenElement) setPlayMode(false);
+    if (event.key === "Escape" && !menuPage) setPaused(!userPaused);
   });
 
   const finishAttempt = (won: boolean, retryLabel = "") => {
+    if (won && !completed.includes(screens[currentScreen].kind)) {
+      completed.push(screens[currentScreen].kind);
+      try { localStorage.setItem("vmeste-completed", JSON.stringify(completed)); } catch { /* Session progress remains available. */ }
+    }
     const nextLabel = screens[currentScreen + 1].kind === "final"
       ? "Перейти к финалу"
       : `Перейти к мини-игре ${currentScreen + 1}`;
@@ -251,6 +289,7 @@ function mountGame() {
 
   const renderScreen = () => {
     const screen = screens[currentScreen];
+    landing.hidden = !menuPage;
     title.textContent = screen.title;
 
     setAction(screen.action);
@@ -329,7 +368,7 @@ function mountGame() {
 
   // Capture the launch click before canvas handlers can treat it as gameplay.
   gameFrame.addEventListener("click", (event) => {
-    if (!awaitingStart || !orientationPause.hidden || event.target === exitPlay) return;
+    if (menuPage || userPaused || !awaitingStart || !orientationPause.hidden || event.target === exitPlay) return;
     event.preventDefault();
     event.stopPropagation();
     runScreenAction();
@@ -343,7 +382,44 @@ function mountGame() {
     if (!retry.hidden) startAttempt();
   });
 
+  const launch = (index: number) => {
+    menuPage = false;
+    landing.hidden = true;
+    goToScreen(index);
+  };
+  const showMenu = (showEpisodes: boolean) => {
+    landing.hidden = false;
+    document.getElementById("main-options")!.hidden = showEpisodes;
+    episodes.hidden = !showEpisodes;
+    episodes.replaceChildren();
+    if (showEpisodes) {
+      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png"];
+      miniGames.forEach((game, index) => {
+        const card = document.createElement("button");
+        card.className = "episode-card";
+        const revealed = completed.includes(game.kind);
+        if (revealed) {
+          const img = document.createElement("img"); img.src = images[index]; img.alt = ""; card.append(img);
+        } else {
+          const mystery = document.createElement("span"); mystery.className = "episode-mystery"; mystery.textContent = "?"; card.append(mystery);
+        }
+        const label = document.createElement("span"); label.textContent = game.title; card.append(label);
+        let taps = 0, lastTap = 0;
+        card.addEventListener("click", () => {
+          const now = Date.now(); taps = now - lastTap < 700 ? taps + 1 : 1; lastTap = now;
+          if (revealed || taps === 3) launch(index + 1);
+        });
+        episodes.append(card);
+      });
+      const back = document.createElement("button"); back.textContent = "Назад"; back.addEventListener("click", () => showMenu(false)); episodes.append(back);
+    }
+    document.getElementById(showEpisodes ? "episode-list" : "start-game")!.focus();
+  };
+  document.getElementById("start-game")!.addEventListener("click", () => launch(1));
+  document.getElementById("open-episodes")!.addEventListener("click", () => showMenu(true));
+  setPlayMode(true);
   renderScreen();
+  showMenu(false);
   syncOrientationPause();
 }
 

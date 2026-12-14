@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Вместе</title>
+    <title>Вместе &lt;3</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -442,6 +442,28 @@
         border: 0;
         background: #252235;
       }
+      [hidden] { display: none !important; }
+      #landing-menu { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 80px 20px 32px; background: #252235; color: #fff3dc; text-align: center; }
+      #landing-menu .brand { font-size: clamp(20px, 5vw, 40px); margin: 24px 0 48px; white-space: nowrap; }
+      .brand span { color: #b794c7; }
+      #main-options, .pause-panel { display: grid; gap: 20px; width: min(100%, 360px); margin: auto; }
+      #game-area .corner-icon { position: absolute; top: 12px; right: 12px; width: 48px; padding: 0; font-size: 24px; }
+      #episode-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; max-width: 600px; margin: auto; }
+      #game-area .episode-card { display: grid; gap: 16px; padding: 12px; width: 100%; font-size: 10px; }
+      .episode-card img, .episode-mystery { width: 100%; height: 140px; object-fit: contain; image-rendering: pixelated; background: #30233e; }
+      .episode-mystery { display: grid; place-items: center; font-size: 40px; color: #b794c7; }
+      #pause-menu { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 24px; background: #252235dd; color: #fff3dc; text-align: center; }
+      .pause-icon-actions { display: flex; justify-content: center; gap: 16px; }
+      #game-area .pause-icon-actions button {
+        width: 72px;
+        height: 72px;
+        min-width: 72px;
+        padding: 0;
+        font-size: 28px;
+        line-height: 1;
+        flex: 0 0 72px;
+      }
+      #game-area #exit-play-mode { opacity: .65; width: 48px; font-size: 22px; padding: 0; }
     </style>
     <script src="./dist/ski.js" defer></script>
     <script src="./dist/stairs.js" defer></script>
@@ -452,12 +474,28 @@
   </head>
   <body>
     <main>
-      <header id="dev-heading">
+      <header id="dev-heading" hidden>
         <h1 id="screen-title" tabindex="-1"></h1>
         <button id="enter-play-mode" type="button">На весь экран</button>
 
       </header>
-      <div id="game-area">
+      <div id="game-area" class="play-mode">
+        <section id="landing-menu">
+          <button id="menu-fullscreen" class="corner-icon" aria-label="На весь экран">⛶</button>
+          <h1 class="brand">Вместе <span>&lt;</span>3</h1>
+          <div id="main-options"><button id="start-game">Старт</button><button id="open-episodes">Эпизоды</button></div>
+          <div id="episode-list" tabindex="-1" hidden></div>
+        </section>
+        <section id="pause-menu" role="dialog" aria-modal="true" aria-label="Пауза" hidden>
+          <div class="pause-panel"><h2>Пауза</h2>
+          <div class="pause-icon-actions">
+            <button id="restart-game" aria-label="Рестарт мини-игры" title="Рестарт мини-игры">↻</button>
+            <button id="resume-game" aria-label="Продолжить" title="Продолжить">▶</button>
+          </div>
+          <button id="menu-return">Выход в меню</button>
+          </div>
+          <button id="collapse-screen" class="corner-icon" aria-label="Свернуть экран" title="Свернуть экран">⊡</button>
+        </section>
         <div id="game-frame" class="game-frame">
           <canvas id="ski-slope" width="360" height="640" tabindex="0"
             aria-label="Горнолыжная трасса. Клик или пробел меняют направление" hidden></canvas>
@@ -484,11 +522,11 @@
               <button id="game-action" type="button"></button>
             </div>
           </div>
-          <button id="exit-play-mode" type="button" hidden>Свернуть</button>
+          <button id="exit-play-mode" type="button" aria-label="Пауза" hidden>Ⅱ</button>
         </div>
         <div id="orientation-pause" role="status" tabindex="-1" hidden>Поверните телефон вертикально, чтобы продолжить.</div>
       </div>
-      <div id="dev-actions" class="screen-actions">
+      <div id="dev-actions" class="screen-actions" hidden>
         <button id="game-retry" type="button" hidden>Повторить</button>
         <button id="stairs-jump-540" type="button">Лестница: 540-я ступень</button>
         <div class="stage-actions">
