@@ -293,7 +293,7 @@ function createStairGame(canvas: HTMLCanvasElement, status: HTMLElement, stamina
         drawing.fillRect(px - 3, py - 4, 4, 3);
       }
     }
-    const jumpHeight = 36 * Math.sin(Math.PI * progress);
+    const jumpHeight = 18 * Math.sin(Math.PI * progress);
     const pairWidth = Math.min(58, laneWidth * 0.8);
     const pairHeight = pairWidth * 450 / 290;
     const laneCenter = laneX(lane);

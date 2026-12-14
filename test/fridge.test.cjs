@@ -47,7 +47,7 @@ test("fridge loads compact assets and opens inspection at 3x scale", () => {
   assert.ok(t.filters.includes("blur(6px)"));
   assert.equal(t.filters.at(-1), "none");
   t.tap(220, 271); // Closes inspection without opening the underlying product.
-  assert.match(t.status.textContent, /Нажми/);
+  assert.equal(t.status.textContent, "");
   t.open(5);
   assert.ok(t.draws.at(-1)[0].endsWith("rice-open.png"));
   assert.equal(t.draws.at(-1)[3], 288);
@@ -58,7 +58,7 @@ test("only revealed spoiled foods can be discarded and all three complete the ga
   t.drag(0); // Hidden food cannot be discarded.
   assert.equal(t.wins(), 0);
   t.open(2); t.close(); t.drag(2);
-  assert.match(t.status.textContent, /годен/);
+  assert.equal(t.status.textContent, "");
   t.open(2); // Good food remains on its shelf.
   assert.ok(t.draws.at(-1)[0].endsWith("ham-open.png"));
   assert.equal(t.draws.at(-1)[3], 288);
@@ -94,7 +94,7 @@ test("pause and pointer cancellation prevent accidental disposal", () => {
   t.close();
   t.game.setPaused(true);
   t.open(0);
-  assert.match(t.status.textContent, /Нажми/);
+  assert.equal(t.status.textContent, "");
   t.game.setPaused(false);
   t.open(0);
   assert.ok(t.draws.at(-1)[0].endsWith("pate-open.png"));

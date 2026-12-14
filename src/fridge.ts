@@ -18,7 +18,7 @@ function createFridgeGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     if (images.has(name)) continue;
     const img = new Image();
     img.onload = () => { if (!canvas.hidden) draw(); };
-    img.onerror = () => { if (active) status.textContent = "Не удалось загрузить изображение. Обнови страницу."; };
+    img.onerror = () => { if (active) status.textContent = ""; };
     img.src = "./assets/fridge/" + name + ".png";
     images.set(name, img);
   }
@@ -92,13 +92,13 @@ function createFridgeGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     if (active && inspection === null &&
         items.every((item, i) => item.revealed && (!foods[i][3] || item.removed))) {
       active = false;
-      status.textContent = "Все продукты проверены, испорченные выброшены!";
+      status.textContent = "";
       finish();
     }
   };
   const closeInspection = () => {
     inspection = null;
-    status.textContent = "Нажми, чтобы рассмотреть. Испорченное перетащи вниз в ведро.";
+    status.textContent = "";
     draw();
     checkCompletion();
   };
@@ -137,8 +137,8 @@ function createFridgeGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       inspection = i;
       status.textContent = "";
     } else if (items[i].revealed && p.y >= 640 * 2 / 3 && p.y > gesture.sy && p.x >= 0 && p.x <= 360) {
-      if (foods[i][3]) { items[i].removed = true; status.textContent = "Испорченный продукт выброшен."; }
-      else status.textContent = "Этот продукт годен. Оставим его на полке!";
+      if (foods[i][3]) { items[i].removed = true; status.textContent = ""; }
+      else status.textContent = "";
     }
     draw();
     checkCompletion();
@@ -159,7 +159,7 @@ function createFridgeGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       finish = onComplete; active = true; paused = false; pointer = null; inspection = null;
       items = foods.map(() => ({ revealed: false, removed: false }));
       canvas.hidden = false; canvas.style.touchAction = "none";
-      status.textContent = "Нажми на продукт, чтобы открыть. Испорченное перетащи вниз в ведро.";
+      status.textContent = "";
       draw();
     },
     stop() { active = false; pointer = null; inspection = null; },
