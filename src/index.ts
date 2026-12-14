@@ -14,6 +14,7 @@ const miniGames = [
     title: "Горнолыжный спуск",
     action: "Начать спуск",
   },
+  { kind: "fridge", title: "Холодильник", action: "Разобрать продукты" },
   {
     kind: "stairs",
     title: "Подъём по лестнице",
@@ -40,6 +41,7 @@ function mountGame() {
 
   const button = document.getElementById("game-action");
   const retry = document.getElementById("game-retry");
+  const replay = document.getElementById("game-replay");
   const skip = document.getElementById("screen-skip");
   const previous = document.getElementById("screen-prev") as HTMLButtonElement | null;
   const stageSelect = document.getElementById("stage-select") as HTMLSelectElement | null;
@@ -47,6 +49,7 @@ function mountGame() {
   const stairs = document.getElementById("stairs") as HTMLCanvasElement | null;
   const pong = document.getElementById("pong") as HTMLCanvasElement | null;
   const home = document.getElementById("home") as HTMLCanvasElement | null;
+  const fridge = document.getElementById("fridge") as HTMLCanvasElement | null;
   const orientationPause = document.getElementById("orientation-pause");
   const stairsHud = document.getElementById("stairs-hud");
   const stamina = document.getElementById("stamina") as HTMLProgressElement | null;
@@ -59,8 +62,8 @@ function mountGame() {
   const exitPlay = document.getElementById("exit-play-mode");
   const devHeading = document.getElementById("dev-heading");
   const devActions = document.getElementById("dev-actions");
-  if (!title || !button || !retry || !skip || !previous || !stageSelect ||
-      !slope || !stairs || !pong || !home || !orientationPause || !stairsHud || !stamina || !status ||
+  if (!title || !button || !retry || !replay || !skip || !previous || !stageSelect ||
+      !slope || !stairs || !pong || !home || !fridge || !orientationPause || !stairsHud || !stamina || !status ||
       !gameArea || !gameFrame || !gameMenu || !gameTitle || !enterPlay || !exitPlay || !devHeading || !devActions) {
     throw new Error("Game screen is missing required elements");
   }
@@ -75,6 +78,7 @@ function mountGame() {
   const stairGame = createStairGame(stairs, status, stamina);
   const pongGame = createPongGame(pong, status);
   const homeGame = createHomeGame(home, status);
+  const fridgeGame = createFridgeGame(fridge, status);
   const mobile = matchMedia("(pointer: coarse)");
   const landscape = matchMedia("(pointer: coarse) and (orientation: landscape)");
   const orientation = screen.orientation as (ScreenOrientation & { lock?: (mode: "portrait") => Promise<void> }) | undefined;
@@ -99,6 +103,7 @@ function mountGame() {
     stairGame.setPaused(paused || awaitingStart);
     pongGame.setPaused(paused || awaitingStart);
     homeGame.setPaused(paused || awaitingStart);
+    fridgeGame.setPaused(paused || awaitingStart);
     if (paused && !wasPaused) orientationPause.focus();
     if (!paused && wasPaused) focusGame();
   };
@@ -138,6 +143,7 @@ function mountGame() {
   const syncGameMenu = () => {
     gameTitle.textContent = screens[currentScreen].title;
     gameMenu.hidden = button.hidden;
+    replay.hidden = button.hidden || retry.hidden || awaitingStart;
   };
 
   const focusGame = () => {
@@ -147,6 +153,7 @@ function mountGame() {
     else if (kind === "stairs") stairs.focus();
     else if (kind === "pong") pong.focus();
     else if (kind === "home") home.focus();
+    else if (kind === "fridge") fridge.focus();
   };
 
   const setPlayMode = (enabled: boolean) => {
@@ -228,6 +235,8 @@ function mountGame() {
       });
     } else if (kind === "home") {
       homeGame.start(() => finishAttempt(true));
+    } else if (kind === "fridge") {
+      fridgeGame.start(() => finishAttempt(true));
     }
     if (preview) {
       setAction("START");
@@ -263,12 +272,14 @@ function mountGame() {
     stairGame.stop();
     pongGame.stop();
     homeGame.stop();
+    fridgeGame.stop();
     skiCompleted = false;
     pongCompleted = false;
     slope.hidden = true;
     stairs.hidden = true;
     pong.hidden = true;
     home.hidden = true;
+    fridge.hidden = true;
     status.textContent = "";
     awaitingStart = false;
     button.classList.toggle("start-action", false);
@@ -325,6 +336,9 @@ function mountGame() {
   }, true);
 
   button.addEventListener("click", runScreenAction);
+  replay.addEventListener("click", () => {
+    if (!replay.hidden) startAttempt();
+  });
   retry.addEventListener("click", () => {
     if (!retry.hidden) startAttempt();
   });

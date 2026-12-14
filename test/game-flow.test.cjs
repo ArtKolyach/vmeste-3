@@ -53,7 +53,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
   const elements = new Map(
     ["pong-score-top", "stairs-jump-540", "screen-title", "screen-description", "screen-skip", "ski-slope", "stairs", "ski-status", "stairs-hud", "stamina",
       "game-area", "game-menu", "game-title", "game-action", "enter-play-mode", "exit-play-mode", "dev-heading", "dev-actions",
-      "screen-prev", "stage-select", "pong", "home", "orientation-pause", "game-frame", "game-retry"]
+      "screen-prev", "stage-select", "pong", "home", "fridge", "orientation-pause", "game-frame", "game-retry", "game-replay"]
       .map((id) => [id, {
         textContent: "",
         style: {},
@@ -63,6 +63,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
         clientHeight: 640,
         focus() {},
         setPointerCapture() {},
+        hasPointerCapture() { return false; },
         getBoundingClientRect() { return { top: 0, left: 0, width: 360, height: 640 }; },
         classList: { toggle() {} },
         options: [],
@@ -119,7 +120,7 @@ function launch(random = () => 0, nativeFullscreen = false, mobileOrientation = 
       frames.delete(id);
     },
   };
-  for (const file of ["ski", "stairs", "pong", "home", "index"]) {
+  for (const file of ["ski", "stairs", "pong", "home", "fridge", "index"]) {
     runInNewContext(readFileSync(`dist/${file}.js`, "utf8"), sandbox);
   }
   return {
@@ -218,7 +219,7 @@ test("landscape pauses skiing and an in-flight stair jump until portrait returns
   game.tick();
   for (let i = 0; i < 125; i++) game.tick();
   assert.ok(game.tick() > skiX);
-  selectStage(game, 4);
+  selectStage(game, 5);
   game.button.click();
   game.stairs.click();
   for (let i = 0; i < 4; i++) game.tick();
@@ -238,12 +239,14 @@ test("development navigation lists every mini-game and can move back from an act
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Перестановка", "Понг", "Горнолыжный спуск", "Подъём по лестнице",
+    "Перестановка", "Понг", "Горнолыжный спуск", "Холодильник", "Подъём по лестнице",
   ]);
-  selectStage(game, 4);
+  selectStage(game, 5);
   assert.equal(game.title.textContent, "Подъём по лестнице");
   game.stairs.click();
   game.tick();
+  previous.click();
+  assert.equal(game.title.textContent, "Холодильник");
   previous.click();
   for (let i = 0; i < 15; i++) game.tick();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
@@ -253,17 +256,17 @@ test("development navigation lists every mini-game and can move back from an act
   previous.click();
   assert.equal(game.title.textContent, "Понг");
   assert.equal(select.value, "2");
-  selectStage(game, 4);
+  selectStage(game, 5);
   game.skip.click();
   previous.click();
   assert.equal(game.status.textContent, "0 / 572");
-  assert.equal(select.value, "4");
+  assert.equal(select.value, "5");
 });
 
 test("fullscreen hides development controls and exit preserves the active stage", async () => {
   const game = launch(() => 0, true);
   const get = (id) => game.elements.get(id);
-  selectStage(game, 4);
+  selectStage(game, 5);
   game.button.click();
   await get("enter-play-mode").click();
   assert.equal(get("dev-heading").hidden, true);
@@ -319,6 +322,8 @@ test("skipping active stages cancels animations and reaches the final screen", (
   game.button.click();
   for (let i = 0; i < 240; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
+  game.skip.click();
+  assert.equal(game.title.textContent, "Холодильник");
   game.skip.click();
   assert.equal(game.title.textContent, "Подъём по лестнице");
   assert.equal(game.button.textContent, "START");
@@ -468,12 +473,18 @@ function finishSki() {
 function reachStairs() {
   const game = finishSki();
   game.button.click();
+  assert.equal(game.title.textContent, "Холодильник");
+  game.skip.click();
   game.button.click(); // START on the visible stair preview.
   return game;
 }
 
 test("replaying a finished descent starts a fresh attempt on the same stage", () => {
   const game = finishSki();
+  assert.equal(game.elements.get("game-replay").hidden, false);
+  game.elements.get("game-replay").click();
+  assert.equal(game.elements.get("game-replay").hidden, true);
+  assert.equal(game.title.textContent, "Горнолыжный спуск");
   assert.equal(game.retry.hidden, false);
   game.retry.click();
   assert.equal(game.title.textContent, "Горнолыжный спуск");
@@ -525,7 +536,7 @@ function jumpSteps(game, steps) {
 
 test("every game shows a frozen start scene until START is pressed", () => {
   const game = launch();
-  for (const [stage, canvas] of [[1, game.elements.get("home")], [2, game.pong], [3, game.slope], [4, game.stairs]]) {
+  for (const [stage, canvas] of [[1, game.elements.get("home")], [2, game.pong], [3, game.slope], [4, game.elements.get("fridge")], [5, game.stairs]]) {
     selectStage(game, stage);
     assert.equal(canvas.hidden, false);
     assert.equal(game.button.textContent, "START");
@@ -540,7 +551,7 @@ test("every game shows a frozen start scene until START is pressed", () => {
 
 test("a click anywhere in the game frame starts without jumping", () => {
   const game = launch();
-  selectStage(game, 4);
+  selectStage(game, 5);
   let stopped = false;
   game.elements.get("game-frame").click({
     target: game.stairs,

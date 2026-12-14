@@ -271,6 +271,19 @@
         z-index: 3;
       }
       #game-area #game-title { display: none; }
+      .game-menu-actions { display: flex; justify-content: center; gap: 16px; }
+      #game-area .game-menu-actions button { width: auto; min-width: 64px; }
+      #game-area #game-replay,
+      #game-area .game-menu-actions:has(#game-replay:not([hidden])) #game-action {
+        box-sizing: border-box;
+        width: 72px;
+        height: 72px;
+        min-width: 72px;
+        padding: 0;
+        font-size: 28px;
+        line-height: 1;
+        flex: 0 0 72px;
+      }
       #game-area #game-action.start-action {
         background: transparent;
         border: 0;
@@ -411,6 +424,18 @@
         user-select: none;
         -webkit-touch-callout: none;
       }
+      #game-area .game-frame:has(#fridge:not([hidden])) {
+        overflow: hidden;
+      }
+      #game-area #fridge {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        object-fit: fill;
+        touch-action: none;
+        border: 0;
+        background: #344e5a;
+      }
       #game-area #home {
         object-fit: contain;
         touch-action: none;
@@ -422,6 +447,7 @@
     <script src="./dist/stairs.js" defer></script>
     <script src="./dist/pong.js" defer></script>
     <script src="./dist/home.js" defer></script>
+    <script src="./dist/fridge.js" defer></script>
     <script src="./dist/index.js" defer></script>
   </head>
   <body>
@@ -445,6 +471,7 @@
             aria-label="Понг на двоих. Верхняя ракетка A и D, нижняя — стрелки" hidden></canvas>
           <canvas id="home" width="360" height="640" tabindex="0"
             aria-label="Перестановка. Перетащи мебель из комнаты и магазина на подходящие контуры" hidden></canvas>
+          <canvas id="fridge" width="360" height="640" tabindex="0" aria-label="Холодильник. Нажми на продукт, затем перетащи испорченный вниз в помойку" hidden></canvas>
           <p id="pong-score-top" aria-hidden="true"></p>
           <div class="game-footer">
             <p id="ski-status"></p>
@@ -452,7 +479,10 @@
           </div>
           <div id="game-menu" hidden>
             <h2 id="game-title"></h2>
-            <button id="game-action" type="button"></button>
+            <div class="game-menu-actions">
+              <button id="game-replay" type="button" aria-label="Повторить мини-игру" hidden>↻</button>
+              <button id="game-action" type="button"></button>
+            </div>
           </div>
           <button id="exit-play-mode" type="button" hidden>Свернуть</button>
         </div>
