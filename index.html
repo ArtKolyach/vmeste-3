@@ -436,6 +436,10 @@
         border: 0;
         background: #344e5a;
       }
+      #game-frame:has(#duel:not([hidden])) .game-footer,
+      #game-frame:has(#duel:not([hidden])) #game-title {
+        display: none;
+      }
       #game-area #home {
         object-fit: contain;
         touch-action: none;
@@ -470,6 +474,7 @@
     <script src="./dist/pong.js" defer></script>
     <script src="./dist/home.js" defer></script>
     <script src="./dist/fridge.js" defer></script>
+    <script src="./dist/duel.js" defer></script>
     <script src="./dist/index.js" defer></script>
   </head>
   <body>
@@ -510,6 +515,7 @@
           <canvas id="home" width="360" height="640" tabindex="0"
             aria-label="Перестановка. Перетащи мебель из комнаты и магазина на подходящие контуры" hidden></canvas>
           <canvas id="fridge" width="360" height="640" tabindex="0" aria-label="Холодильник. Нажми на продукт, затем перетащи испорченный вниз в помойку" hidden></canvas>
+          <canvas id="duel" width="360" height="640" tabindex="0" style="touch-action: none; object-fit: contain; background: #302539" aria-label="Дуэль сердец. Мальчик — верхняя половина или A, девочка — нижняя половина или L. Первый до 100 побеждает" hidden></canvas>
           <p id="pong-score-top" aria-hidden="true"></p>
           <div class="game-footer">
             <p id="ski-status"></p>

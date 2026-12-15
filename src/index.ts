@@ -20,6 +20,7 @@ const miniGames = [
     title: "Подъём по лестнице",
     action: "Прыгнуть",
   },
+  { kind: "duel", title: "Дуэль сердец", action: "Начать дуэль" },
 ];
 
 const screens = [
@@ -50,6 +51,7 @@ function mountGame() {
   const pong = document.getElementById("pong") as HTMLCanvasElement | null;
   const home = document.getElementById("home") as HTMLCanvasElement | null;
   const fridge = document.getElementById("fridge") as HTMLCanvasElement | null;
+  const duel = document.getElementById("duel") as HTMLCanvasElement | null;
   const orientationPause = document.getElementById("orientation-pause");
   const stairsHud = document.getElementById("stairs-hud");
   const stamina = document.getElementById("stamina") as HTMLProgressElement | null;
@@ -63,7 +65,7 @@ function mountGame() {
   const devHeading = document.getElementById("dev-heading");
   const devActions = document.getElementById("dev-actions");
   if (!title || !button || !retry || !replay || !skip || !previous || !stageSelect ||
-      !slope || !stairs || !pong || !home || !fridge || !orientationPause || !stairsHud || !stamina || !status ||
+      !slope || !stairs || !pong || !home || !fridge || !duel || !orientationPause || !stairsHud || !stamina || !status ||
       !gameArea || !gameFrame || !gameMenu || !gameTitle || !enterPlay || !exitPlay || !devHeading || !devActions) {
     throw new Error("Game screen is missing required elements");
   }
@@ -87,6 +89,7 @@ function mountGame() {
   const pongGame = createPongGame(pong, status);
   const homeGame = createHomeGame(home, status);
   const fridgeGame = createFridgeGame(fridge, status);
+  const duelGame = createDuelGame(duel, status);
   const mobile = matchMedia("(pointer: coarse)");
   const landscape = matchMedia("(pointer: coarse) and (orientation: landscape)");
   const orientation = screen.orientation as (ScreenOrientation & { lock?: (mode: "portrait") => Promise<void> }) | undefined;
@@ -112,6 +115,7 @@ function mountGame() {
     pongGame.setPaused(paused || awaitingStart || userPaused || menuPage);
     homeGame.setPaused(paused || awaitingStart || userPaused || menuPage);
     fridgeGame.setPaused(paused || awaitingStart || userPaused || menuPage);
+    duelGame.setPaused(paused || awaitingStart || userPaused || menuPage);
     if (paused && !wasPaused) orientationPause.focus();
     if (!paused && wasPaused) focusGame();
   };
@@ -163,6 +167,7 @@ function mountGame() {
     else if (kind === "pong") pong.focus();
     else if (kind === "home") home.focus();
     else if (kind === "fridge") fridge.focus();
+    else if (kind === "duel") duel.focus();
   };
 
   const setPlayMode = (enabled: boolean) => {
@@ -275,6 +280,8 @@ function mountGame() {
       homeGame.start(() => finishAttempt(true));
     } else if (kind === "fridge") {
       fridgeGame.start(() => finishAttempt(true));
+    } else if (kind === "duel") {
+      duelGame.start(() => finishAttempt(true));
     }
     if (preview) {
       setAction("START");
@@ -312,6 +319,7 @@ function mountGame() {
     pongGame.stop();
     homeGame.stop();
     fridgeGame.stop();
+    duelGame.stop();
     skiCompleted = false;
     pongCompleted = false;
     slope.hidden = true;
@@ -319,6 +327,7 @@ function mountGame() {
     pong.hidden = true;
     home.hidden = true;
     fridge.hidden = true;
+    duel.hidden = true;
     status.textContent = "";
     awaitingStart = false;
     button.classList.toggle("start-action", false);
@@ -393,7 +402,7 @@ function mountGame() {
     episodes.hidden = !showEpisodes;
     episodes.replaceChildren();
     if (showEpisodes) {
-      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png"];
+      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png", "assets/characters/boy/default/pong-idle-overhead.png"];
       miniGames.forEach((game, index) => {
         const card = document.createElement("button");
         card.className = "episode-card";
