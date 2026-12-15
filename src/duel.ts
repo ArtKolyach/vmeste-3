@@ -14,6 +14,17 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     image.src = `./assets/characters/${name}/default/${pose}.png`;
     return image;
   });
+  const girlStand = new Image();
+  girlStand.onload = () => { if (!canvas.hidden) draw(); };
+  girlStand.src = "./assets/duel/girl-stand-back.png";
+  const girlStandHits = ["left", "right"].map(side => {
+    const image = new Image();
+    image.onload = () => { if (!canvas.hidden) draw(); };
+    image.src = `./assets/duel/girl-stand-hit-${side}.png`;
+    return image;
+  });
+  const standY = [270, 370];
+  let strikeRemaining = [0, 0];
   const heart = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"];
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h);
@@ -26,10 +37,18 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       for (let x = 12; x < 360; x += 32) rect(x, y, 28, 28, "#423a47");
     }
     for (let x = 12; x < 360; x += 16) rect(x, 319, 8, 2, "#94849a");
+    // Draw the stand beneath the owners, at 1.5x its native 64x96 size.
+    const attack = girlStandHits[(scores[1] + 1) % 2];
+    const standPose = strikeRemaining[1] > 0 && attack.complete && attack.naturalWidth > 0
+      ? attack : girlStand;
+    if (standPose.complete && standPose.naturalWidth > 0) {
+      const lunge = Math.round(8 * Math.sin(Math.PI * strikeRemaining[1] / 160));
+      ctx.drawImage(standPose, 132, standY[1] - 72 - lunge, 96, 144);
+    }
     ctx.textAlign = "center";
     for (let i = 0; i < 2; i++) {
       const x = 180;
-      const y = i === 0 ? 228 : 412;
+      const y = i === 0 ? 166 : 474;
       const hudY = i === 0 ? 66 : 516;
       ctx.fillStyle = "#fff3dc";
       ctx.font = "bold 28px monospace";
@@ -50,7 +69,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     for (const h of hearts) {
       const t = h.age / 650;
       const x = 173 + Math.sin(t * Math.PI) * (h.lane - 1) * 24;
-      const y = (h.player === 0 ? 248 + 144 * t : 392 - 144 * t) - 6;
+      const y = standY[h.player] + (standY[1 - h.player] - standY[h.player]) * t - 6;
       heart.forEach((row, iy) => [...row].forEach((pixel, ix) => {
         if (pixel === "1") rect(x + ix * 2, y + iy * 2, 2, 2, colors[h.player]);
       }));
@@ -61,6 +80,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     if (paused || canvas.hidden) return;
     const dt = lastTime ? Math.min(now - lastTime, 50) : 0;
     lastTime = now;
+    strikeRemaining = strikeRemaining.map(time => Math.max(0, time - dt));
     hearts.forEach(h => h.age += dt);
     hearts = hearts.filter(h => h.age < 650);
     draw();
@@ -69,6 +89,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   function hit(player: number) {
     if (!active || paused || canvas.hidden) return;
     scores[player]++;
+    strikeRemaining[player] = 160;
     hearts.push({ player, age: 0, lane: scores[player] % 3 });
     status.textContent = `${names[0]}: ${scores[0]} · ${names[1]}: ${scores[1]}`;
     if (scores[player] === 100) {
@@ -95,13 +116,14 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     start(onFinish: () => void) {
       cancelAnimationFrame(frame); frame = 0; lastTime = 0;
       scores = [0, 0]; hearts = []; winner = null;
+      strikeRemaining = [0, 0];
       active = true; paused = false; finish = onFinish;
       canvas.hidden = false;
       status.textContent = "Нажимайте на своей половине. Кто первым наберёт 100?";
       draw();
     },
     stop() {
-      active = false; hearts = [];
+      active = false; hearts = []; strikeRemaining = [0, 0];
       cancelAnimationFrame(frame); frame = 0;
     },
     setPaused(value: boolean) {
