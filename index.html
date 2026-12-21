@@ -116,7 +116,9 @@
       .play-mode .game-frame {
         position: relative;
         width: 100%;
-        height: 100%;
+        height: calc(100% - env(safe-area-inset-bottom, 0px));
+        /* Chrome overrides max-height on the fullscreen element itself. */
+        max-height: var(--visible-height, 100dvh);
         overflow: hidden;
         background: #edf3f9;
       }
@@ -449,7 +451,7 @@
       }
       #enter-play-mode { width: auto; margin-left: auto; flex-shrink: 0; }
       #dev-actions { padding: 12px; }
-      #game-area .game-frame {
+      #game-area:not(.play-mode) .game-frame {
         width: 100%;
         height: 100vh;
         height: 100dvh;

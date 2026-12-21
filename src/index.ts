@@ -102,6 +102,19 @@ function mountGame() {
   let hasOrientationLock = false;
   const wantsPortraitLock = () => playMode && mobile.matches;
 
+  // Browser controls can shrink the visible viewport without resizing the layout.
+  const viewport = window.visualViewport;
+  const syncVisibleHeight = () => {
+    if (viewport && viewport.scale === 1 && viewport.height > 0) {
+      gameArea.style.setProperty("--visible-height", `${viewport.height}px`);
+    } else {
+      gameArea.style.removeProperty("--visible-height");
+    }
+  };
+  viewport?.addEventListener("resize", syncVisibleHeight);
+  window.addEventListener("resize", syncVisibleHeight);
+  syncVisibleHeight();
+
   const releaseOrientationLock = () => {
     if (!hasOrientationLock) return;
     hasOrientationLock = false;
@@ -166,13 +179,14 @@ function mountGame() {
 
   const focusGame = () => {
     const kind = screens[currentScreen].kind;
-    if (!gameMenu.hidden) button.focus();
-    else if (kind === "ski") slope.focus();
-    else if (kind === "stairs") stairs.focus();
-    else if (kind === "pong") pong.focus();
-    else if (kind === "home") home.focus();
-    else if (kind === "fridge") fridge.focus();
-    else if (kind === "duel") duel.focus();
+    const options = { preventScroll: true };
+    if (!gameMenu.hidden) button.focus(options);
+    else if (kind === "ski") slope.focus(options);
+    else if (kind === "stairs") stairs.focus(options);
+    else if (kind === "pong") pong.focus(options);
+    else if (kind === "home") home.focus(options);
+    else if (kind === "fridge") fridge.focus(options);
+    else if (kind === "duel") duel.focus(options);
   };
 
   const setPlayMode = (enabled: boolean) => {
@@ -191,7 +205,7 @@ function mountGame() {
   enterPlay.addEventListener("click", async () => {
     if (typeof gameArea.requestFullscreen === "function") {
       try {
-        await gameArea.requestFullscreen();
+        await gameArea.requestFullscreen({ navigationUI: "hide" });
         return;
       } catch {
         // Keep the game playable in browsers that disallow element fullscreen.
@@ -237,6 +251,7 @@ function mountGame() {
   });
   document.addEventListener("fullscreenchange", () => {
     syncFullscreenButton();
+    syncVisibleHeight();
     void syncOrientationLock();
   });
   syncFullscreenButton();
