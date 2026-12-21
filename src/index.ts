@@ -464,7 +464,9 @@ function mountGame() {
         } else {
           const mystery = document.createElement("span"); mystery.className = "episode-mystery"; mystery.textContent = "?"; card.append(mystery);
         }
-        const label = document.createElement("span"); label.textContent = game.title; card.append(label);
+        const label = document.createElement("span");
+        label.textContent = revealed ? game.title : "???";
+        card.append(label);
         let taps = 0, lastTap = 0;
         card.addEventListener("click", () => {
           const now = Date.now(); taps = now - lastTap < 700 ? taps + 1 : 1; lastTap = now;

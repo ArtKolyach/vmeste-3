@@ -498,8 +498,20 @@
       [hidden] { display: none !important; }
       #landing-menu, #game-area #game-frame.final-screen { background: #252235; }
       #landing-menu { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 80px 20px 32px; color: #fff3dc; text-align: center; }
-      #landing-menu .brand { font-size: clamp(20px, 5vw, 40px); margin: 24px 0 48px; white-space: nowrap; }
-      .brand span { color: #b794c7; }
+      .brand { width: min(100%, 384px); margin: 16px auto 36px; }
+      @media (min-width: 552px) { .brand { width: 512px; } }
+      @media (min-width: 680px) { .brand { width: 640px; } }
+      .brand img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+      #landing-menu:has(#episode-list:not([hidden])) .brand {
+        width: min(70%, 384px);
+        margin: 0 auto 36px;
+      }
+      @media (max-width: 479px) {
+        #landing-menu:has(#episode-list:not([hidden])) .brand {
+          width: min(100%, 256px);
+          margin-top: 16px;
+        }
+      }
       #main-options, .pause-panel { display: grid; gap: 20px; width: min(100%, 360px); margin: auto; }
       #game-area .corner-icon { position: absolute; top: 12px; right: 12px; width: 48px; padding: 0; font-size: 24px; }
       #landing-menu:has(#episode-list:not([hidden])) {
@@ -613,7 +625,7 @@
       <div id="game-area" class="play-mode">
         <section id="landing-menu">
           <button id="menu-fullscreen" class="corner-icon" aria-label="На весь экран">⛶</button>
-          <h1 class="brand">Вместе <span>&lt;</span>3</h1>
+          <h1 class="brand"><img src="./assets/menu/logo.png" width="128" height="54" alt="Вместе &lt;3"></h1>
           <div id="main-options"><button id="start-game">Старт</button><button id="open-episodes">Эпизоды</button></div>
           <div id="episode-list" tabindex="-1" hidden></div>
         </section>
