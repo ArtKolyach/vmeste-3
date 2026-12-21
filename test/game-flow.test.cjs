@@ -239,7 +239,7 @@ test("development navigation lists every mini-game and can move back from an act
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Теперь вместе", "Понг", "Горнолыжный спуск", "Холодильник", "Подъём по лестнице",
+    "Теперь вместе", "Понг", "Ну что, поехали?", "Холодильник", "Подъём по лестнице",
   ]);
   selectStage(game, 5);
   assert.equal(game.title.textContent, "Подъём по лестнице");
@@ -249,7 +249,7 @@ test("development navigation lists every mini-game and can move back from an act
   assert.equal(game.title.textContent, "Холодильник");
   previous.click();
   for (let i = 0; i < 15; i++) game.tick();
-  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.title.textContent, "Ну что, поехали?");
   assert.equal(game.button.textContent, "START");
   assert.equal(game.slope.hidden, false);
   assert.equal(select.value, "3");
@@ -318,7 +318,7 @@ test("skipping active stages cancels animations and reaches the final screen", (
   game.button.click();
   game.tick();
   game.skip.click();
-  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.title.textContent, "Ну что, поехали?");
   game.button.click();
   for (let i = 0; i < 240; i++) game.tick();
   assert.match(game.status.textContent, /границ/);
@@ -360,7 +360,7 @@ test("two fingers move separate paddles and reaching five points unlocks skiing"
   for (let i = 0; i < 4000; i++) game.tick();
   assert.equal(game.button["aria-label"], "Перейти к мини-игре 3");
   game.button.click();
-  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.title.textContent, "Ну что, поехали?");
 });
 
 test("Pong shows both scores for one second and resumes after another half second", () => {
@@ -484,10 +484,10 @@ test("replaying a finished descent starts a fresh attempt on the same stage", ()
   assert.equal(game.elements.get("game-replay").hidden, false);
   game.elements.get("game-replay").click();
   assert.equal(game.elements.get("game-replay").hidden, true);
-  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.title.textContent, "Ну что, поехали?");
   assert.equal(game.retry.hidden, false);
   game.retry.click();
-  assert.equal(game.title.textContent, "Горнолыжный спуск");
+  assert.equal(game.title.textContent, "Ну что, поехали?");
   assert.equal(game.button.hidden, true);
   assert.match(game.status.textContent, /старт/);
   assert.equal(game.tick(), 180);

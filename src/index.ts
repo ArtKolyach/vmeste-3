@@ -7,14 +7,14 @@ const miniGames = [
   },
   {
     kind: "pong",
-    photo: "assets/pong/padel-court.png",
+    photo: "assets/pong/episode-cover.png",
     title: "Понг",
     action: "Начать матч",
   },
   {
     kind: "ski",
-    photo: "assets/ski/environment/slope.png",
-    title: "Горнолыжный спуск",
+    photo: "assets/ski/episode-cover.png",
+    title: "Ну что, поехали?",
     action: "Начать спуск",
   },
   { kind: "fridge", photo: "assets/fridge/fridge-open.png", title: "Холодильник", action: "Разобрать продукты" },
