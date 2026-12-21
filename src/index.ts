@@ -402,10 +402,11 @@ function mountGame() {
     episodes.hidden = !showEpisodes;
     episodes.replaceChildren();
     if (showEpisodes) {
-      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png", "assets/characters/boy/default/pong-idle-overhead.png"];
+      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png", "assets/duel/episode-cover.png"];
       miniGames.forEach((game, index) => {
         const card = document.createElement("button");
         card.className = "episode-card";
+        if (game.kind === "duel") card.classList.add("episode-card-duel");
         const revealed = completed.includes(game.kind);
         if (revealed) {
           const img = document.createElement("img"); img.src = images[index]; img.alt = ""; card.append(img);
