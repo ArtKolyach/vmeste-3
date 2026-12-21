@@ -239,7 +239,7 @@ test("development navigation lists every mini-game and can move back from an act
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Перестановка", "Понг", "Горнолыжный спуск", "Холодильник", "Подъём по лестнице",
+    "Теперь вместе", "Понг", "Горнолыжный спуск", "Холодильник", "Подъём по лестнице",
   ]);
   selectStage(game, 5);
   assert.equal(game.title.textContent, "Подъём по лестнице");
@@ -312,7 +312,7 @@ test("skipping active stages cancels animations and reaches the final screen", (
   assert.equal(game.skip.hidden, true);
   game.button.click();
   assert.equal(game.skip.hidden, false);
-  assert.equal(game.title.textContent, "Перестановка");
+  assert.equal(game.title.textContent, "Теперь вместе");
   game.skip.click();
   assert.equal(game.title.textContent, "Понг");
   game.button.click();
@@ -742,7 +742,7 @@ test("572 taps produce 572 jumps and unlock the finale on landing", () => {
 test("rearranging the room and dragging all four shop items unlocks Pong", () => {
   const game = launch();
   game.button.click();
-  assert.equal(game.title.textContent, "Перестановка");
+  assert.equal(game.title.textContent, "Теперь вместе");
   const home = game.elements.get("home");
   home.getBoundingClientRect = () => ({ top: 10, left: 20, width: 270, height: 500 });
   const pointer = (x, y) => ({ pointerId: 1, button: 0, clientX: 20 + x * 0.75, clientY: 20 + y * 0.75 });

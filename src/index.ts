@@ -1,8 +1,8 @@
 const miniGames = [
   {
     kind: "home",
-    photo: "assets/home/schema_after.png",
-    title: "Перестановка",
+    photo: "assets/home/episode-cover.png",
+    title: "Теперь вместе",
     action: "Начать перестановку",
   },
   {
