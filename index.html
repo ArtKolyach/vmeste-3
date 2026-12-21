@@ -516,6 +516,8 @@
       }
       #main-options, .pause-panel { display: grid; gap: 20px; width: min(100%, 360px); margin: auto; }
       #game-area .corner-icon { position: absolute; top: 12px; right: 12px; width: 48px; padding: 0; font-size: 24px; }
+      #game-area .music-toggle { left: 12px; right: auto; }
+      .music-toggle[aria-pressed="false"] { text-decoration: line-through; }
       #landing-menu:has(#episode-list:not([hidden])) {
         padding: 44px 0 32px;
         overflow-x: hidden;
@@ -626,12 +628,14 @@
       </header>
       <div id="game-area" class="play-mode">
         <section id="landing-menu">
+          <button id="menu-music" class="corner-icon music-toggle" aria-label="Музыка" aria-pressed="false">♫</button>
           <button id="menu-fullscreen" class="corner-icon" aria-label="На весь экран">⛶</button>
           <h1 class="brand"><img src="./assets/menu/logo.png" width="128" height="54" alt="Вместе &lt;3"></h1>
           <div id="main-options"><button id="start-game">Старт</button><button id="open-episodes">Эпизоды</button></div>
           <div id="episode-list" tabindex="-1" hidden></div>
         </section>
         <section id="pause-menu" role="dialog" aria-modal="true" aria-label="Пауза" hidden>
+          <button id="pause-music" class="corner-icon music-toggle" aria-label="Музыка" aria-pressed="false">♫</button>
           <div class="pause-panel"><h2>Пауза</h2>
           <div class="pause-icon-actions">
             <button id="restart-game" aria-label="Рестарт мини-игры" title="Рестарт мини-игры">↻</button>

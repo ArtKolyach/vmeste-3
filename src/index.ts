@@ -41,7 +41,57 @@ const screens = [
   },
 ];
 
+function createMusic() {
+  if (typeof Audio === "undefined") return (_kind: string) => {};
+  const player = new Audio();
+  player.loop = true;
+  player.volume = 0.42;
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".music-toggle");
+  let enabled = true;
+  let track = "";
+  try { enabled = localStorage.getItem("vmeste-music") !== "off"; } catch { /* Session only. */ }
+
+  function updateButtons() {
+    const playing = enabled && !player.paused;
+    buttons.forEach(button => {
+      button.setAttribute("aria-pressed", String(playing));
+      button.title = playing ? "Выключить музыку" : "Включить музыку";
+    });
+  }
+
+  function sync() {
+    if (!enabled || document.hidden) {
+      player.pause();
+    } else if (player.paused) {
+      // Browsers may require a gesture before the first unmuted playback.
+      void player.play().catch(updateButtons);
+    }
+    updateButtons();
+  }
+
+  buttons.forEach(button => button.addEventListener("click", () => {
+    enabled = player.paused;
+    try { localStorage.setItem("vmeste-music", enabled ? "on" : "off"); } catch { /* Session only. */ }
+    sync();
+  }));
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element && event.target.closest(".music-toggle"))) sync();
+  });
+  document.addEventListener("visibilitychange", sync);
+  player.addEventListener("pause", updateButtons);
+  player.addEventListener("playing", updateButtons);
+
+  return (kind: string) => {
+    const next = kind === "intro" || kind === "final" ? "menu" : kind;
+    if (next === track) return;
+    track = next;
+    player.src = `assets/music/${track}.ogg`;
+    sync();
+  };
+}
+
 function mountGame() {
+  const selectMusic = createMusic();
   const title = document.getElementById("screen-title");
 
   const button = document.getElementById("game-action");
@@ -333,6 +383,7 @@ function mountGame() {
   const renderScreen = () => {
     const screen = screens[currentScreen];
     landing.hidden = !menuPage;
+    selectMusic(screen.kind);
     title.textContent = screen.title;
 
     setAction(screen.action);
