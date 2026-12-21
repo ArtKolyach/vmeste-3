@@ -8,7 +8,7 @@ const miniGames = [
   {
     kind: "pong",
     photo: "assets/pong/episode-cover.png",
-    title: "Понг",
+    title: "Падла",
     action: "Начать матч",
   },
   {
@@ -17,14 +17,14 @@ const miniGames = [
     title: "Ну что, поехали?",
     action: "Начать спуск",
   },
-  { kind: "fridge", photo: "assets/fridge/fridge-open.png", title: "Холодильник", action: "Разобрать продукты" },
   {
     kind: "stairs",
     photo: "assets/stairs/cascade-summit-overhead.png",
-    title: "Подъём по лестнице",
+    title: "Каскад любвиии",
     action: "Прыгнуть",
   },
-  { kind: "duel", photo: "assets/duel/episode-cover.png", title: "Дуэль сердец", action: "Начать дуэль" },
+  { kind: "fridge", photo: "assets/fridge/episode-cover.png", title: "Понюхай-ка...", action: "Разобрать продукты" },
+  { kind: "duel", photo: "assets/duel/episode-cover.png", title: "Кого ты там @#$% больше?!", action: "Начать дуэль" },
 ];
 
 const screens = [
