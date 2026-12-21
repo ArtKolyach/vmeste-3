@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="64" viewBox="0 0 240 32" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <style>
+    @media (min-width: 580px) { #bulb { transform: scaleX(.6); } }
+  </style>
+  <defs>
+    <g id="bulb">
+      <path fill="currentColor" opacity=".12" d="M-5 0H5V2H8V5H10V11H8V14H5V16H-5V14H-8V11H-10V5H-8V2H-5Z"/>
+      <path fill="#17152d" d="M-1 0H1V3H2V6H-2V3H-1Z"/>
+      <path fill="currentColor" d="M-2 5H2V6H3V10H2V11H-2V10H-3V6H-2Z"/>
+      <path fill="#fff5ce" d="M-2 6H1V9H-2Z"/>
+    </g>
+    <g id="side">
+      <path fill="none" stroke="#17152d" stroke-width="2" d="M0 3H7V5H14V7H23V9H33V11H45V13H58V15H76V17H95V19H121"/>
+      <use href="#bulb" x="7" y="4" color="#ffbf52"/>
+      <use href="#bulb" x="23" y="8" color="#ff9283"/>
+      <use href="#bulb" x="80" y="17" color="#ffbf52"/>
+      <use href="#bulb" x="109" y="19" color="#ff9283"/>
+    </g>
+  </defs>
+  <use href="#side"/>
+  <use href="#side" transform="translate(240) scale(-1 1)"/>
+  <use href="#bulb" x="120" y="19" color="#ffbf52"/>
+</svg>

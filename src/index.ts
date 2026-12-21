@@ -37,7 +37,7 @@ const screens = [
   {
     kind: "final",
     title: "Финал",
-    action: "Начать заново",
+    action: "В меню",
   },
 ];
 
@@ -160,7 +160,7 @@ function mountGame() {
   const syncGameMenu = () => {
     gameTitle.textContent = screens[currentScreen].title;
     gameMenu.hidden = menuPage || button.hidden;
-    exitPlay.hidden = menuPage;
+    exitPlay.hidden = menuPage || screens[currentScreen].kind === "final";
     replay.hidden = button.hidden || retry.hidden || awaitingStart;
   };
 
@@ -210,9 +210,13 @@ function mountGame() {
   exitPlay.addEventListener("click", () => setPaused(true));
   document.getElementById("resume-game")!.addEventListener("click", () => setPaused(false));
   document.getElementById("restart-game")!.addEventListener("click", () => { setPaused(false); startAttempt(); });
-  document.getElementById("menu-return")!.addEventListener("click", () => {
-    setPaused(false); menuPage = true; goToScreen(0); showMenu(false);
-  });
+  const returnToMenu = () => {
+    if (userPaused) setPaused(false);
+    menuPage = true;
+    goToScreen(0);
+    showMenu(false);
+  };
+  document.getElementById("menu-return")!.addEventListener("click", returnToMenu);
   const pauseFullscreenButton = document.getElementById("collapse-screen")!;
   pauseFullscreenButton.addEventListener("click", async () => {
     if (document.fullscreenElement === gameArea) await document.exitFullscreen();
@@ -237,10 +241,19 @@ function mountGame() {
   });
   syncFullscreenButton();
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menuPage) setPaused(!userPaused);
+    if (event.key === "Escape" && !exitPlay.hidden) setPaused(!userPaused);
   });
 
+  const duelTapGap = 450;
+  let acceptTapAfter = 0;
+  let pressedAction: PointerEvent | null = null;
+  const resetDuelTaps = () => {
+    pressedAction = null;
+    acceptTapAfter = performance.now() + duelTapGap;
+  };
+
   const finishAttempt = (won: boolean, retryLabel = "") => {
+    if (screens[currentScreen].kind === "duel") resetDuelTaps();
     if (won && !completed.includes(screens[currentScreen].kind)) {
       completed.push(screens[currentScreen].kind);
       try { localStorage.setItem("vmeste-completed", JSON.stringify(completed)); } catch { /* Session progress remains available. */ }
@@ -308,6 +321,8 @@ function mountGame() {
     title.textContent = screen.title;
 
     setAction(screen.action);
+    gameFrame.classList.toggle("final-screen", screen.kind === "final");
+    if (screen.kind === "final") resetDuelTaps();
     button.hidden = false;
     retry.hidden = true;
     skip.hidden = currentScreen === 0 || currentScreen === screens.length - 1;
@@ -378,6 +393,7 @@ function mountGame() {
       return;
     }
     const kind = screens[currentScreen].kind;
+    if (kind === "final") return returnToMenu();
     if ((kind === "ski" && !skiCompleted) ||
         (kind === "stairs" && stairsResult === false) ||
         (kind === "pong" && !pongCompleted)) startAttempt();
@@ -394,6 +410,26 @@ function mountGame() {
 
   // A final jump can be followed by another Space before the photo develops.
   const developingPhoto = () => !photo.hidden && photo.getAnimations().length > 0;
+  // A burst of duel taps can outlast the photo animation, even across screens.
+  const duelResult = () => screens[currentScreen].kind === "final" ||
+    (screens[currentScreen].kind === "duel" && !photo.hidden);
+  gameMenu.addEventListener("pointerdown", event => {
+    if (!duelResult()) return;
+    pressedAction = event.timeStamp >= acceptTapAfter && !developingPhoto() ? event : null;
+    acceptTapAfter = performance.now() + duelTapGap;
+  });
+  gameMenu.addEventListener("pointerup", () => {
+    if (duelResult()) acceptTapAfter = performance.now() + duelTapGap;
+  });
+  gameMenu.addEventListener("pointercancel", resetDuelTaps);
+  gameMenu.addEventListener("click", event => {
+    if (!duelResult() || event.detail === 0) return;
+    if (event.target !== pressedAction?.target ||
+        (event instanceof PointerEvent && event.pointerId !== pressedAction?.pointerId)) {
+      event.stopPropagation();
+    }
+    pressedAction = null;
+  }, true);
   gameMenu.addEventListener("keydown", (event) => {
     if (!photo.hidden && (event.code === "Space" || event.key === "Enter") &&
         (event.repeat || developingPhoto())) event.preventDefault();
@@ -434,11 +470,15 @@ function mountGame() {
           const now = Date.now(); taps = now - lastTap < 700 ? taps + 1 : 1; lastTap = now;
           if (revealed || taps === 3) launch(index + 1);
         });
-        episodes.append(card);
+        const slot = document.createElement("div");
+        slot.className = "episode-slot";
+        slot.append(card);
+        episodes.append(slot);
       });
       const back = document.createElement("button"); back.textContent = "Назад"; back.addEventListener("click", () => showMenu(false)); episodes.append(back);
     }
-    document.getElementById(showEpisodes ? "episode-list" : "start-game")!.focus();
+    landing.scrollTop = 0;
+    document.getElementById(showEpisodes ? "episode-list" : "start-game")!.focus({ preventScroll: true });
   };
   document.getElementById("start-game")!.addEventListener("click", () => launch(1));
   document.getElementById("open-episodes")!.addEventListener("click", () => showMenu(true));
