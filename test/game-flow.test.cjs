@@ -239,7 +239,7 @@ test("development navigation lists every mini-game and can move back from an act
   const select = game.elements.get("stage-select");
   assert.equal(previous.disabled, true);
   assert.deepEqual(select.options.map((option) => option.textContent), [
-    "Теперь вместе", "Падла", "Ну что, поехали?", "Каскад любвиии", "Понюхай-ка...", "Кого ты там @#$% больше?!",
+    "Теперь вместе", "Падла", "Ну что, поехали?", "Каскад любвиии", "Понюхай-ка...", "Кого ты там больше?!",
   ]);
   selectStage(game, 5);
   assert.equal(game.title.textContent, "Понюхай-ка...");
@@ -333,7 +333,7 @@ test("skipping active stages cancels animations and reaches the final screen", (
   game.skip.click();
   assert.equal(game.title.textContent, "Понюхай-ка...");
   game.skip.click();
-  assert.equal(game.title.textContent, "Кого ты там @#$% больше?!");
+  assert.equal(game.title.textContent, "Кого ты там больше?!");
   game.skip.click();
   assert.equal(game.title.textContent, "Финал");
   assert.equal(game.skip.hidden, true);

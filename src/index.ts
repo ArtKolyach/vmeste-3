@@ -19,12 +19,12 @@ const miniGames = [
   },
   {
     kind: "stairs",
-    photo: "assets/stairs/cascade-summit-overhead.png",
+    photo: "assets/stairs/episode-cover.png",
     title: "Каскад любвиии",
     action: "Прыгнуть",
   },
   { kind: "fridge", photo: "assets/fridge/episode-cover.png", title: "Понюхай-ка...", action: "Разобрать продукты" },
-  { kind: "duel", photo: "assets/duel/episode-cover.png", title: "Кого ты там @#$% больше?!", action: "Начать дуэль" },
+  { kind: "duel", photo: "assets/duel/episode-cover.png", title: "Кого ты там больше?!", action: "Начать дуэль" },
 ];
 
 const screens = [
