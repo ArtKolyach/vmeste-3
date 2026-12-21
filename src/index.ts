@@ -1,26 +1,30 @@
 const miniGames = [
   {
     kind: "home",
+    photo: "assets/home/schema_after.png",
     title: "Перестановка",
     action: "Начать перестановку",
   },
   {
     kind: "pong",
+    photo: "assets/pong/padel-court.png",
     title: "Понг",
     action: "Начать матч",
   },
   {
     kind: "ski",
+    photo: "assets/ski/environment/slope.png",
     title: "Горнолыжный спуск",
     action: "Начать спуск",
   },
-  { kind: "fridge", title: "Холодильник", action: "Разобрать продукты" },
+  { kind: "fridge", photo: "assets/fridge/fridge-open.png", title: "Холодильник", action: "Разобрать продукты" },
   {
     kind: "stairs",
+    photo: "assets/stairs/cascade-summit-overhead.png",
     title: "Подъём по лестнице",
     action: "Прыгнуть",
   },
-  { kind: "duel", title: "Дуэль сердец", action: "Начать дуэль" },
+  { kind: "duel", photo: "assets/duel/episode-cover.png", title: "Дуэль сердец", action: "Начать дуэль" },
 ];
 
 const screens = [
@@ -59,6 +63,7 @@ function mountGame() {
   const gameArea = document.getElementById("game-area");
   const gameFrame = document.getElementById("game-frame");
   const gameMenu = document.getElementById("game-menu");
+  const photo = document.getElementById("episode-photo") as HTMLImageElement;
   const gameTitle = document.getElementById("game-title");
   const enterPlay = document.getElementById("enter-play-mode");
   const exitPlay = document.getElementById("exit-play-mode");
@@ -246,11 +251,14 @@ function mountGame() {
     setAction(won ? nextLabel : retryLabel, won);
     button.hidden = false;
     retry.hidden = !won;
+    photo.hidden = !won;
     syncGameMenu();
     focusGame();
   };
 
   const startAttempt = (stairStartStep = 0, preview = false) => {
+    photo.hidden = true;
+    photo.src = miniGames[currentScreen - 1].photo;
     awaitingStart = preview;
     const kind = screens[currentScreen].kind;
     retry.hidden = false;
@@ -314,6 +322,7 @@ function mountGame() {
   };
 
   const goToScreen = (nextScreen: number) => {
+    photo.hidden = true;
     skiGame.stop();
     stairGame.stop();
     pongGame.stop();
@@ -383,9 +392,17 @@ function mountGame() {
     runScreenAction();
   }, true);
 
-  button.addEventListener("click", runScreenAction);
+  // A final jump can be followed by another Space before the photo develops.
+  const developingPhoto = () => !photo.hidden && photo.getAnimations().length > 0;
+  gameMenu.addEventListener("keydown", (event) => {
+    if (!photo.hidden && (event.code === "Space" || event.key === "Enter") &&
+        (event.repeat || developingPhoto())) event.preventDefault();
+  });
+  button.addEventListener("click", () => {
+    if (!developingPhoto()) runScreenAction();
+  });
   replay.addEventListener("click", () => {
-    if (!replay.hidden) startAttempt();
+    if (!replay.hidden && !developingPhoto()) startAttempt();
   });
   retry.addEventListener("click", () => {
     if (!retry.hidden) startAttempt();
@@ -402,14 +419,12 @@ function mountGame() {
     episodes.hidden = !showEpisodes;
     episodes.replaceChildren();
     if (showEpisodes) {
-      const images = ["assets/home/schema_after.png", "assets/pong/padel-court.png", "assets/ski/environment/slope.png", "assets/fridge/fridge-open.png", "assets/stairs/cascade-summit-overhead.png", "assets/duel/episode-cover.png"];
       miniGames.forEach((game, index) => {
         const card = document.createElement("button");
         card.className = "episode-card";
-        if (game.kind === "duel") card.classList.add("episode-card-duel");
         const revealed = completed.includes(game.kind);
         if (revealed) {
-          const img = document.createElement("img"); img.src = images[index]; img.alt = ""; card.append(img);
+          const img = document.createElement("img"); img.src = game.photo; img.alt = ""; card.append(img);
         } else {
           const mystery = document.createElement("span"); mystery.className = "episode-mystery"; mystery.textContent = "?"; card.append(mystery);
         }
