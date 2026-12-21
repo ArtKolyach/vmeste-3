@@ -32,6 +32,8 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const skierWidth = 16;
   const skierHeight = 24;
   const duration = 30;
+  const metersPerSecond = 10;
+  let endless = false;
   const spawnInterval = 1.7;
   let amplitude = width * 170 / 360;
   let phase = 0;
@@ -102,7 +104,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       }
     };
 
-    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "lower");
+    if (!endless) drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "lower");
 
     drawing.fillStyle = "#ad422f";
     for (const opponent of opponents) {
@@ -116,7 +118,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       }
     }
     // The buried boy is anchored beyond the finish, entering with the scenery.
-    if (ready(buriedBoy)) {
+    if (!endless && ready(buriedBoy)) {
       const buriedWidth = 64;
       const buriedHeight = buriedWidth * buriedBoy.naturalHeight / buriedBoy.naturalWidth;
       const buriedY = playerY + (duration - elapsed) * speed + 40 - buriedHeight;
@@ -148,8 +150,22 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     }
     // Gate banners are overhead: every character passes underneath.
     drawGate(startGate, playerY - distance, 0.87);
-    drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "upper");
+    if (endless) {
+      const label = distanceLabel();
+      drawing.save();
+      drawing.font = '14px "GamePixel", monospace';
+      drawing.fillStyle = "#30233e";
+      drawing.fillRect(10, 12, Math.ceil(drawing.measureText(label).width) + 20, 34);
+      drawing.fillStyle = "#fff3dc";
+      drawing.fillText(label, 20, 36);
+      drawing.restore();
+    } else {
+      drawGate(finishGate, playerY + (duration - elapsed) * speed, 0.90, "upper");
+    }
   };
+
+  const distanceLabel = () => `${Math.floor(elapsed * metersPerSecond)} м`;
+  const progressLabel = () => endless ? distanceLabel() : `До финиша: ${Math.ceil(duration - elapsed)} с`;
 
   const resize = () => {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
@@ -183,7 +199,7 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       draw(center);
       status.textContent = departureElapsed < departureDelay
         ? `Мальчик стартовал! Твой старт через ${Math.ceil(departureDelay - departureElapsed)} с`
-        : `До финиша: ${duration} с`;
+        : progressLabel();
       pendingFrame = requestAnimationFrame(frame);
       return;
     }
@@ -214,11 +230,11 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       endRun(false, "Столкновение с лыжником!");
       return;
     }
-    if (elapsed >= duration) {
+    if (!endless && elapsed >= duration) {
       endRun(true, "Спуск пройден!");
       return;
     }
-    status.textContent = `До финиша: ${Math.ceil(duration - elapsed)} с`;
+    status.textContent = progressLabel();
     pendingFrame = requestAnimationFrame(frame);
   };
 
@@ -227,7 +243,8 @@ function createSkiGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   });
 
   return {
-    start(onFinish: (won: boolean) => void) {
+    start(onFinish: (won: boolean) => void, endlessMode = false) {
+      endless = endlessMode;
       phase = 0;
       departureElapsed = 0;
       elapsed = 0;

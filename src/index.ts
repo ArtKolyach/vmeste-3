@@ -97,6 +97,7 @@ function mountGame() {
   const button = document.getElementById("game-action");
   const retry = document.getElementById("game-retry");
   const replay = document.getElementById("game-replay");
+  const endlessButton = document.getElementById("ski-endless")!;
   const skip = document.getElementById("screen-skip");
   const previous = document.getElementById("screen-prev") as HTMLButtonElement | null;
   const stageSelect = document.getElementById("stage-select") as HTMLSelectElement | null;
@@ -128,6 +129,7 @@ function mountGame() {
 
   let currentScreen = 0;
   let skiCompleted = false;
+  let endlessSki = false;
   let stairsResult: boolean | undefined;
   let pongCompleted = false;
   let playMode = false;
@@ -226,6 +228,8 @@ function mountGame() {
     gameMenu.hidden = menuPage || button.hidden;
     exitPlay.hidden = menuPage || screens[currentScreen].kind === "final";
     replay.hidden = button.hidden || retry.hidden || awaitingStart;
+    endlessButton.hidden = screens[currentScreen].kind !== "ski" || !completed.includes("ski") ||
+      !(awaitingStart || skiCompleted);
   };
 
   const focusGame = () => {
@@ -357,7 +361,7 @@ function mountGame() {
       skiGame.start((won) => {
         skiCompleted = won;
         finishAttempt(won, "Повторить спуск");
-      });
+      }, endlessSki);
     } else if (kind === "stairs") {
       stairGame.stop();
       stairsResult = undefined;
@@ -380,7 +384,7 @@ function mountGame() {
       duelGame.start(finishMatch);
     }
     if (preview) {
-      setAction("START");
+      setAction(kind === "ski" && completed.includes("ski") ? "Обычный спуск" : "START");
       button.hidden = false;
       retry.hidden = true;
     }
@@ -433,6 +437,7 @@ function mountGame() {
     awaitingStart = false;
     button.classList.toggle("start-action", false);
     currentScreen = nextScreen;
+    endlessSki = false;
     renderScreen();
     focusGame();
   };
@@ -479,7 +484,8 @@ function mountGame() {
 
   // Capture the launch click before canvas handlers can treat it as gameplay.
   gameFrame.addEventListener("click", (event) => {
-    if (menuPage || userPaused || !awaitingStart || !orientationPause.hidden || event.target === exitPlay) return;
+    if (menuPage || userPaused || !awaitingStart || !orientationPause.hidden ||
+        event.target === exitPlay || event.target === endlessButton) return;
     event.preventDefault();
     event.stopPropagation();
     runScreenAction();
@@ -513,6 +519,11 @@ function mountGame() {
   });
   button.addEventListener("click", () => {
     if (!developingPhoto()) runScreenAction();
+  });
+  endlessButton.addEventListener("click", () => {
+    if (endlessButton.hidden || developingPhoto()) return;
+    endlessSki = true;
+    startAttempt();
   });
   replay.addEventListener("click", () => {
     if (!replay.hidden && !developingPhoto()) startAttempt();

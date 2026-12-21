@@ -3,6 +3,45 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 
+test('endless ski counts only downhill distance and continues past the normal finish until a crash', () => {
+  let frame, result, distance;
+  const drawing = {
+    fillRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+    measureText: () => ({ width: 60 }),
+    fillText(label) { distance = label; },
+    drawImage(image) { assert.doesNotMatch(image.src, /finish\.png|buried-in-snow/); },
+  };
+  const sandbox = {
+    Image: class { complete = true; naturalWidth = 100; naturalHeight = 120; },
+    requestAnimationFrame(callback) { frame = callback; return 1; },
+    cancelAnimationFrame() { frame = undefined; },
+    Math: Object.assign(Object.create(Math), { random: () => 0 }),
+  };
+  runInNewContext(readFileSync('dist/ski.js', 'utf8'), sandbox);
+  const canvas = { width: 360, height: 640, getContext: () => drawing,
+    addEventListener(type, callback) { this[type] = callback; }, focus() {} };
+  const game = sandbox.createSkiGame(canvas, {});
+  const start = () => game.start(won => { result = won; }, true);
+  start();
+  for (let i = 0; i <= 40; i++) frame(i * 50);
+  assert.equal(distance, '0 м');
+  for (let i = 41; i <= 700; i++) {
+    if (i % 10 === 0) canvas.click();
+    frame(i * 50);
+  }
+  assert.equal(result, undefined);
+  assert.ok(parseInt(distance) > 300);
+  const beforePause = distance;
+  game.setPaused(true);
+  game.setPaused(false);
+  frame(60000);
+  assert.equal(distance, beforePause);
+  for (let i = 1; i < 80 && result === undefined; i++) frame(60000 + i * 50);
+  assert.equal(result, false);
+  start();
+  assert.equal(distance, '0 м');
+});
+
 test('ski resizes its world to the viewport while keeping sprite proportions and progress', () => {
   let resize, frame, girl, origin = 0;
   const drawing = {

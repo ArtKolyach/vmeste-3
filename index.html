@@ -333,6 +333,22 @@
         to { opacity: 1; }
       }
       .game-menu-actions { display: flex; justify-content: center; gap: 16px; }
+      .game-menu-actions:has(#ski-endless:not([hidden])) {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        justify-items: center;
+        gap: 12px 16px;
+      }
+      #ski-endless, #game-action.start-action { grid-column: 1 / -1; }
+      #game-area #game-menu:has(.start-action):has(#ski-endless:not([hidden])) {
+        top: 25%;
+      }
+      #game-area .game-menu-actions:has(#ski-endless:not([hidden])) .start-action,
+      #game-area #ski-endless {
+        padding: 8px 14px;
+        width: 210px;
+        font-size: 10px;
+      }
       #game-area .game-menu-actions button { width: auto; min-width: 64px; }
       #game-area #game-replay,
       #game-area .game-menu-actions:has(#game-replay:not([hidden])) #game-action {
@@ -345,7 +361,7 @@
         line-height: 1;
         flex: 0 0 72px;
       }
-      #game-area #game-action.start-action {
+      #game-area #game-action.start-action:has(+ #ski-endless[hidden]) {
         background: transparent;
         border: 0;
         box-shadow: none;
@@ -701,6 +717,7 @@
             <div class="game-menu-actions">
               <button id="game-replay" type="button" aria-label="Повторить мини-игру" hidden>↻</button>
               <button id="game-action" type="button"></button>
+              <button id="ski-endless" type="button" hidden>Бесконечный спуск</button>
             </div>
           </div>
           <button id="exit-play-mode" type="button" aria-label="Пауза" hidden>Ⅱ</button>
