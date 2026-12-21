@@ -115,6 +115,7 @@ function mountGame() {
   const gameMenu = document.getElementById("game-menu");
   const photo = document.getElementById("episode-photo") as HTMLImageElement;
   const gameTitle = document.getElementById("game-title");
+  const winnerLabel = document.getElementById("winner-label")!;
   const enterPlay = document.getElementById("enter-play-mode");
   const exitPlay = document.getElementById("exit-play-mode");
   const devHeading = document.getElementById("dev-heading");
@@ -334,7 +335,16 @@ function mountGame() {
     focusGame();
   };
 
+  const finishMatch = (winner: number) => {
+    // Both games index the boy at the top first and the girl at the bottom second.
+    winnerLabel.textContent = winner === 1 ? "PLAYER 1 WIN" : "PLAYER 2 WIN";
+    winnerLabel.dataset.character = winner === 1 ? "girl" : "boy";
+    winnerLabel.hidden = false;
+    finishAttempt(true);
+  };
+
   const startAttempt = (stairStartStep = 0, preview = false) => {
+    winnerLabel.hidden = true;
     photo.hidden = true;
     photo.src = miniGames[currentScreen - 1].photo;
     awaitingStart = preview;
@@ -358,16 +368,16 @@ function mountGame() {
     } else if (kind === "pong") {
       pongGame.stop();
       pongCompleted = false;
-      pongGame.start(() => {
+      pongGame.start((winner) => {
         pongCompleted = true;
-        finishAttempt(true);
+        finishMatch(winner);
       });
     } else if (kind === "home") {
       homeGame.start(() => finishAttempt(true));
     } else if (kind === "fridge") {
       fridgeGame.start(() => finishAttempt(true));
     } else if (kind === "duel") {
-      duelGame.start(() => finishAttempt(true));
+      duelGame.start(finishMatch);
     }
     if (preview) {
       setAction("START");
@@ -403,6 +413,7 @@ function mountGame() {
   };
 
   const goToScreen = (nextScreen: number) => {
+    winnerLabel.hidden = true;
     photo.hidden = true;
     skiGame.stop();
     stairGame.stop();

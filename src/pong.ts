@@ -34,6 +34,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   const controls = [["KeyA", "KeyD"], ["ArrowLeft", "ArrowRight"]];
   const paddles = [width / 2, width / 2];
   const scores = [0, 0];
+  let rallyHits = 0;
   const fingers = new Map<number, number>();
   const keys = new Set<string>();
   let ballX = width / 2;
@@ -53,7 +54,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   let matchWon = false;
   let lastFrame: number | undefined;
   let pendingFrame: number | undefined;
-  let finish: (() => void) | undefined;
+  let finish: ((winner: number) => void) | undefined;
   let paused = false;
 
   const clearFrame = () => {
@@ -76,6 +77,15 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     } else {
       drawing.fillStyle = "#61718d";
       for (let x = 0; x < width; x += 20) drawing.fillRect(x, height / 2 - 1, 10, 2);
+    }
+    if (rallyHits >= 5) {
+      drawing.save();
+      drawing.font = '96px "GamePixel", monospace';
+      drawing.textAlign = "center";
+      drawing.textBaseline = "middle";
+      drawing.fillStyle = "rgba(255, 255, 255, 0.15)";
+      drawing.fillText(String(rallyHits), width / 2, height / 2, width - 32);
+      drawing.restore();
     }
     for (const [player, y] of paddleRows.entries()) {
       const image = playerImages[player];
@@ -155,6 +165,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   };
 
   const scorePoint = (player: number) => {
+    rallyHits = 0;
     scores[player]++;
     renderScore();
     scoreTime = 1;
@@ -188,6 +199,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
       const contactX = previousX + (ballX - previousX) * fraction;
       const offset = (contactX - paddles[player]) / (paddleWidth / 2 + ballRadius);
       if (Math.abs(offset) <= 1) {
+        rallyHits++;
         const speed = Math.min(560, Math.hypot(velocityX, velocityY) * 1.06);
         const angle = offset * (Math.PI / 3);
         hitRemaining[player] = 0.18;
@@ -213,7 +225,7 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
           if (matchWon) {
             const onFinish = finish;
             finish = undefined;
-            onFinish?.();
+            onFinish?.(scores.indexOf(pongWinningScore));
           }
         }
       } else if (!matchWon) {
@@ -287,7 +299,8 @@ function createPongGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   });
 
   return {
-    start(onFinish: () => void) {
+    start(onFinish: (winner: number) => void) {
+      rallyHits = 0;
       paddles.fill(width / 2);
       scores.fill(0);
       lastFrame = undefined;

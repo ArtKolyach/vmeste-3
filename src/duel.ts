@@ -5,7 +5,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
   let scores = [0, 0];
   let active = false, paused = false, frame = 0, lastTime = 0;
   let winner: number | null = null;
-  let finish = () => {};
+  let finish: (winner: number) => void;
   let hearts: { player: number; age: number; lane: number; chuX: number; chuY: number }[] = [];
   const images = ["boy", "girl"].map(name => {
     const image = new Image();
@@ -132,7 +132,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     }
     draw();
     if (!frame) { lastTime = 0; frame = requestAnimationFrame(tick); }
-    if (winner !== null) finish();
+    if (winner !== null) finish(winner);
   }
   canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
@@ -146,7 +146,7 @@ function createDuelGame(canvas: HTMLCanvasElement, status: HTMLElement) {
     if (!event.repeat) hit(player);
   });
   return {
-    start(onFinish: () => void) {
+    start(onFinish: (winner: number) => void) {
       cancelAnimationFrame(frame); frame = 0; lastTime = 0;
       scores = [0, 0]; hearts = []; winner = null;
       strikeRemaining = [0, 0];
