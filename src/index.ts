@@ -232,10 +232,18 @@ function mountGame() {
       !(awaitingStart || skiCompleted);
   };
 
+  const gift = document.getElementById("gift")!;
+  const certificate = document.getElementById("certificate") as HTMLDialogElement;
+  gift.addEventListener("click", () => certificate.showModal());
+  certificate.addEventListener("click", event => {
+    if (event.target === certificate) certificate.close();
+  });
+
   const focusGame = () => {
     const kind = screens[currentScreen].kind;
     const options = { preventScroll: true };
-    if (!gameMenu.hidden) button.focus(options);
+    if (kind === "final") gift.focus(options);
+    else if (!gameMenu.hidden) button.focus(options);
     else if (kind === "ski") slope.focus(options);
     else if (kind === "stairs") stairs.focus(options);
     else if (kind === "pong") pong.focus(options);

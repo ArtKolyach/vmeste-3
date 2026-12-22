@@ -534,6 +534,56 @@
         line-height: 1.6;
       }
       .final-message svg { display: block; margin: 0 auto 20px; }
+      #game-area #gift {
+        display: none;
+        width: auto;
+        margin: 0 auto 28px;
+        padding: 6px 12px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        color: #ffca75;
+      }
+      #game-area .final-screen #gift { display: block; }
+      #gift svg { display: block; margin: 0 auto 12px; pointer-events: none; }
+      #certificate {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        max-width: 96vw;
+        max-height: 100dvh;
+        overflow: visible;
+      }
+      #certificate::backdrop { background: #141020e6; }
+      #certificate img {
+        display: block;
+        width: min(1170px, 96vw, calc((100dvh - 88px) * 1170 / 631));
+        height: auto;
+      }
+      #certificate form { margin-top: 16px; text-align: center; }
+      #game-area #certificate button { width: auto; }
+      @media (prefers-reduced-motion: no-preference) {
+        #gift:hover svg { transform: translateY(-4px); }
+        .final-screen:has(#certificate[open]) .gift-lid {
+          transform: translateY(-6px) rotate(-12deg);
+          transform-origin: center;
+          transition: transform .25s ease-out;
+        }
+        #certificate[open] img { animation: unwrap .55s .12s both; }
+        #certificate[open]::backdrop, #certificate[open] form { animation: gift-fade .4s .2s both; }
+        @keyframes unwrap {
+          from { opacity: 0; transform: translateY(60px) scale(.06) rotate(-8deg); }
+          35% { opacity: 1; }
+          to { transform: none; }
+        }
+        @keyframes gift-fade { from { opacity: 0; } }
+      }
+      @media (max-height: 460px) {
+        .final-screen .final-message { margin-bottom: 8px; font-size: 16px; }
+        .final-message svg { width: 44px; height: 36px; margin-bottom: 8px; }
+        #game-area #gift { margin-bottom: 8px; }
+        #gift svg { width: 72px; height: 66px; margin-bottom: 6px; }
+      }
       #landing-menu { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 80px 20px 32px; color: #fff3dc; text-align: center; }
       .brand { width: min(100%, 384px); margin: 16px auto 36px; }
       @media (min-width: 552px) { .brand { width: 512px; } }
@@ -710,6 +760,25 @@
               </svg>
               Спасибо за<br>3 года вместе
             </h2>
+            <button id="gift" type="button" aria-haspopup="dialog" aria-controls="certificate">
+              <svg width="120" height="110" viewBox="0 0 24 22" shape-rendering="crispEdges" aria-hidden="true">
+                <path fill="#493054" d="M2 20h20v2H2z"/>
+                <path fill="#bf3c68" d="M3 10h18v11H3z"/>
+                <path fill="#ff6685" d="M3 12h16v8H3z"/>
+                <path fill="#ffe0cd" d="M4 13h1v4H4z"/>
+                <path fill="#df8148" d="M10 10h4v11h-4z"/>
+                <path fill="#ffca75" d="M10 12h3v8h-3z"/>
+                <g class="gift-lid">
+                  <path fill="#df8148" d="M5 2h5v2h4V2h5v5H5z"/>
+                  <path fill="#ffca75" fill-rule="evenodd" d="M4 1h1V0h4v1h1v1h1v1h2V2h1V1h1V0h4v1h1v4h-1v1H5V5H4zM6 2v2h3V3H8V2zM18 2h-2v1h-1v1h3z"/>
+                  <path fill="#ff6685" d="M2 6h20v4H2z"/>
+                  <path fill="#bf3c68" d="M20 6h2v4h-2z"/>
+                  <path fill="#ffca75" d="M10 4h4v6h-4z"/>
+                  <path fill="#fff3dc" d="M3 6h6v1H3zM10 4h3v1h-3zM10 6h1v4h-1z"/>
+                </g>
+              </svg>
+              Открыть подарок
+            </button>
             <div class="print">
               <img id="episode-photo" alt="" hidden>
               <h2 id="game-title"></h2>
@@ -720,6 +789,11 @@
               <button id="ski-endless" type="button" hidden>Бесконечный спуск</button>
             </div>
           </div>
+          <dialog id="certificate" aria-label="Подарочный сертификат">
+            <img src="./assets/menu/certificate.jpg" width="1170" height="631" loading="lazy"
+                 alt="Йога с щенками для Кожевниковой Яны и одного гостя. Сертификат действителен до 9 февраля 2027 года.">
+            <form method="dialog"><button>Закрыть</button></form>
+          </dialog>
           <button id="exit-play-mode" type="button" aria-label="Пауза" hidden>Ⅱ</button>
         </div>
         <div id="orientation-pause" role="status" tabindex="-1" hidden>Поверните телефон вертикально, чтобы продолжить.</div>
